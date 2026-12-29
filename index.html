@@ -471,7 +471,7 @@ $('rmsg').textContent=`Zapisano: ${pts} pkt za każde ${money(ptsZl)}, ${st} nak
 <style>#rows .gratis{color:#2a6b35;font-weight:700}</style>
 <script>
 // Pluszak za naklejki
-const BOOK_CODE='9946527377175',PLUSH_CODE='5054903772843',PLUSH_PRICE=49.99;
+let BOOK_CODE=localStorage.getItem('kasaBookCode')||'9946527377175';const PLUSH_CODE='5054903772843',PLUSH_PRICE=49.99;
 try{if(!localStorage.getItem('kasaPluszak')){const g=find(PLUSH_CODE);if(g)g.gift=true;else products.push({code:'60001',name:'Pluszak',price:PLUSH_PRICE,barcode:PLUSH_CODE,cat:'Inne',img:'🧸',gift:true});save();localStorage.setItem('kasaPluszak','1')}}catch(e){}
 let books=0;
 const isPlush=p=>!!p.gift;
@@ -482,7 +482,7 @@ if(paidLine){paidLine.qty--;freeLine(paidLine,1);if(paidLine.qty<=0)cart.splice(
 else status('Książeczka przyjęta. Zeskanuj produkt za naklejki.');
 const e=$('shopSum');if(e)e.textContent=money(total()-paid)}
 function askBook(){if($('age'))return;const o=document.createElement('div');o.id='age';
-o.innerHTML=`<div class="win"><div class="title">Pytanie</div><div class="body"><i>?</i><p>Sprawdź, czy wszystkie naklejki są naklejone (55)<small>Książeczka z naklejkami</small></p></div><div class="acts"><button>Tak</button><button>Nie</button></div></div>`;
+o.innerHTML=`<div class="win"><div class="title">Pytanie</div><div class="body"><i>?</i><p>Sprawdź, czy wszystkie naklejki są naklejone (${GIFT_ST})<small>Książeczka z naklejkami</small></p></div><div class="acts"><button>Tak</button><button>Nie</button></div></div>`;
 document.body.append(o);const[yes,no]=o.querySelectorAll('button');
 yes.onclick=()=>{o.remove();acceptBook()};no.onclick=()=>{o.remove();status('Książeczka nieprzyjęta: brakuje naklejek.')}}
 const addPaid=add;
@@ -509,7 +509,7 @@ render();
 </script>
 <script>
 // Pluszak za 55 naklejek wydanych z karty: zaznacz naklejki na liście i naciśnij NAKLEJKI
-const GIFT_ST=55;let stN=0;
+let GIFT_ST=+localStorage.getItem('kasaGiftSt')||55;let stN=0;
 function syncStickerGift(){let used=0;cart.forEach(l=>{if(l.code!=='12'||!l.used)return;l.used=Math.min(l.used,Math.floor(l.qty/GIFT_ST)*GIFT_ST);used+=l.used});
 const want=used/GIFT_ST;if(want>=stN)return;books=Math.max(0,books-(stN-want));stN=want;
 let over=cart.filter(x=>x.free).reduce((a,x)=>a+x.qty,0)-books;
@@ -577,7 +577,7 @@ function delLoginCode(){loginCode='';localStorage.removeItem('kasaLoginCode');$(
 <script>
 const SHOP='kasa6123-9c83639697bbaef1';
 let recipes=JSON.parse(localStorage.getItem('kasaRecipes')||'[]'),R=null,pend=[],bases=[];
-const stateMsg=()=>({t:'state',products,customers,recipes});
+const stateMsg=()=>({t:'state',products,customers,recipes,cfg:{rules:RULES,bookCode:BOOK_CODE,giftSt:GIFT_ST,sound:snd}});
 const putRec=()=>{localStorage.setItem('kasaRecipes',JSON.stringify(recipes));bases.forEach(c=>c.open&&c.send(stateMsg()))};
 function applyOp(m){const up=(a,k,v)=>{const o=a.find(x=>x[k]===v[k]);o?Object.assign(o,v):a.push(v)};
 if(m.t==='prod')up(products,'code',m.v);if(m.t==='delprod')products=products.filter(p=>p.code!==m.v);
@@ -651,4 +651,15 @@ document.addEventListener('pointerdown',()=>{try{ac=ac||new(window.AudioContext|
 <script>
 document.addEventListener('touchstart',e=>{const b=e.target.closest('.key,.pad button,#rx .keys button');if(!b||e.touches.length>1)return;
 b.addEventListener('touchend',x=>x.preventDefault(),{once:true,passive:false});b.click()},{passive:true});
+</script><script>
+const bookPhone=onPhone;onPhone=c=>{if(c===BOOK_CODE&&$('cash').style.display!=='none'&&!$('rx')&&!shown('lc')&&!shown('pb')){if($('modal').classList.contains('show')||$('age'))return 'Zamknij okno na kasie i skanuj ponownie.';askBook();beep(.15);return 'Zeskanowano książeczkę.'}return bookPhone(c)};
+const opBase=applyOp;applyOp=m=>{const v=m.v,put=(k,x)=>localStorage.setItem(k,x);
+if(m.t==='set'){if(v.rules){Object.assign(RULES,v.rules);put('kasaRules',JSON.stringify(RULES))}if(v.bookCode){BOOK_CODE=v.bookCode;put('kasaBookCode',BOOK_CODE)}if(v.giftSt>0){GIFT_ST=v.giftSt;put('kasaGiftSt',GIFT_ST)}if(v.sound!==undefined){snd=v.sound;put('kasaSound2',snd)}if(v.loginCode!==undefined){loginCode=v.loginCode;put('kasaLoginCode',loginCode)}if(v.password){password=v.password;put('kasaPass',password)}}
+else if(m.t==='restore'){products=v.products;customers=v.customers;if(v.rules){Object.assign(RULES,v.rules);put('kasaRules',JSON.stringify(RULES))}}else opBase(m)};
+</script><script>
+let staleSound=false;
+const wakeSound=()=>{try{if(staleSound||!ac||ac.state==='closed'){if(ac&&ac.state!=='closed')ac.close();ac=new(window.AudioContext||window.webkitAudioContext)();staleSound=false}if(ac.state!=='running')ac.resume()}catch(e){}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)staleSound=true});
+addEventListener('pagehide',()=>staleSound=true);addEventListener('blur',()=>{if(document.hidden)staleSound=true});
+for(const t of ['touchstart','touchend','mousedown','keydown'])document.addEventListener(t,wakeSound,{capture:true,passive:true});
 </script></body></html>
