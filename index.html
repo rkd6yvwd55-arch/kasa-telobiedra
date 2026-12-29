@@ -630,4 +630,18 @@ const finRx=finish;finish=function(h){pend.forEach(code=>{const r=recipes.find(x
 const resetRx=reset;reset=function(){pend=[];resetRx()};
 try{connect()}catch(e){status("Brak połączenia dla telefonu i bazy.")}
 </script>
-</body></html>
+<style id="winstyle">
+#age,#rx,#modal.show:has(.dialog:not(.big)){background:#d3dde9!important}
+#age>div.win,#rx>div.win,.dialog:not(.big){width:min(600px,100%)!important;max-width:600px!important;background:#ccd9e8!important;color:#111!important;border:2px solid #eef3f8!important;border-radius:0!important;box-shadow:0 0 0 1px #8fa0b6;font-family:Ubuntu,"Segoe UI",Arial,sans-serif;text-align:center;padding:16px!important}
+.win .title,.dialog:not(.big) h2{background:#d5e0ed;color:#111;font-size:26px!important;font-weight:400!important;text-align:left!important;padding:12px 18px!important;border-bottom:2px solid #8fa0b6}
+.dialog:not(.big) h2{margin:-16px -16px 16px!important}
+#age .win .body{min-height:300px}
+#age .win small{display:none}
+.win i{font-style:normal;background:radial-gradient(circle at 50% 30%,#6cc4f5,#0b67b8)!important;border:2px solid #e8f2fa;box-shadow:0 1px 3px #0006}
+.win .acts,.dialog:not(.big)>.row:is(:last-child,:has(+div:empty:last-child)){background:#9fafc4!important;padding:14px!important;justify-content:flex-end;gap:8px}
+.dialog:not(.big)>.row:is(:last-child,:has(+div:empty:last-child)){display:flex;margin:16px -16px -16px!important;border-radius:0}
+.dialog:not(.big)>.row:is(:last-child,:has(+div:empty:last-child))>button{flex:0 1 auto!important;width:auto!important;min-width:140px}
+.win .acts button,#rx .keys button,#rx .it,.dialog:not(.big) button{background:#dce4ee!important;color:#111!important;border:2px solid #f6f9fc!important;border-radius:0!important;box-shadow:0 0 0 1px #8294ab;font-weight:400!important;min-width:100px;min-height:56px;font-size:20px}
+#rx .keys button{min-width:0}
+#rx .it.sel{background:#fff0a8!important}#rx .it.ok{background:#bfe5c0!important}
+</style></body></html>
