@@ -17,6 +17,12 @@ const peer=new Peer();peer.on('open',link);peer.on('error',()=>{s.textContent='B
 function link(){c=peer.connect(id);c.on('open',()=>s.textContent='Połączono. Skanuj.');c.on('data',d=>{m.textContent=d.text;navigator.vibrate&&navigator.vibrate(80)});c.on('close',()=>{s.textContent='Rozłączono, łączę ponownie…'})}
 setInterval(()=>{if(peer.open&&(!c||!c.open))link()},5000);
 function send(x){if(x&&c&&c.open)c.send({t:'code',v:x});else m.textContent='Nie wysłano.'}
-(async()=>{try{v.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});await v.play();const d=new BarcodeDetectionAPI.BarcodeDetector();
-for(;;){try{const r=await d.detect(v);if(r.length){const x=r[0].rawValue,n=Date.now();if(x!==last||n-seen>1500)send(x);last=x;seen=n}}catch(e){}await new Promise(f=>setTimeout(f,200))}}catch(e){m.textContent='Zezwól na aparat (strona musi być na https).'}})();
+(async()=>{try{v.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}}});await v.play();
+const track=v.srcObject.getVideoTracks()[0],cap=track.getCapabilities?track.getCapabilities():{},set=o=>track.applyConstraints({advanced:[o]}).catch(()=>{});
+if(cap.focusMode&&cap.focusMode.includes('continuous'))set({focusMode:'continuous'});
+if(cap.torch){let on=false;const btn=document.createElement('button');btn.textContent='🔦 Latarka';btn.onclick=()=>set({torch:on=!on});v.after(btn)}
+if(cap.zoom){const z=document.createElement('input');z.type='range';z.min=cap.zoom.min;z.max=Math.min(cap.zoom.max,5);z.step=.1;z.value=Math.min(2,z.max);z.style.width='90%';z.oninput=()=>set({zoom:+z.value});set({zoom:+z.value});v.after(z)}
+const d=new BarcodeDetectionAPI.BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128','code_39','itf','qr_code']}),cv=document.createElement('canvas');let n=0;
+for(;;){try{let src=v;if(n++%2&&v.videoWidth){const w=v.videoWidth*.6|0,h=v.videoHeight*.5|0;cv.width=w;cv.height=h;cv.getContext('2d').drawImage(v,(v.videoWidth-w)/2,(v.videoHeight-h)/2,w,h,0,0,w,h);src=cv}
+const r=await d.detect(src);if(r.length){const x=r[0].rawValue,now=Date.now();if(x!==last||now-seen>1500)send(x);last=x;seen=now}}catch(e){}await new Promise(f=>setTimeout(f,60))}}catch(e){m.textContent='Zezwól na aparat (strona musi być na https).'}})();
 </script>

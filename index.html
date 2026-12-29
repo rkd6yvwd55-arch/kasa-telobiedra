@@ -644,4 +644,11 @@ try{connect()}catch(e){status("Brak połączenia dla telefonu i bazy.")}
 .win .acts button,#rx .keys button,#rx .it,.dialog:not(.big) button{background:#dce4ee!important;color:#111!important;border:2px solid #f6f9fc!important;border-radius:0!important;box-shadow:0 0 0 1px #8294ab;font-weight:400!important;min-width:100px;min-height:56px;font-size:20px}
 #rx .keys button{min-width:0}
 #rx .it.sel{background:#fff0a8!important}#rx .it.ok{background:#bfe5c0!important}
-</style></body></html>
+</style><script>
+const phoneBase=onPhone;onPhone=c=>{const t=phoneBase(c);if(/^(Dodano|Klient|Zwrot|Kasa odblokowana|Wpisano|Zatwierdzono)/.test(t)||(t.startsWith('Recepta')&&$('rx')&&R.msg==='Odblokowano.'))beep(.15);return t};
+document.addEventListener('pointerdown',()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume()}catch(e){}});
+</script><style>button{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}button:active{transform:scale(.95);filter:brightness(.8)!important}</style>
+<script>
+document.addEventListener('touchstart',e=>{const b=e.target.closest('.key,.pad button,#rx .keys button');if(!b||e.touches.length>1)return;
+b.addEventListener('touchend',x=>x.preventDefault(),{once:true,passive:false});b.click()},{passive:true});
+</script></body></html>
