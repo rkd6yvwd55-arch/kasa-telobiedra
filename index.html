@@ -608,19 +608,21 @@ function showQR(){const o=document.createElement('div');o.id='qr';o.innerHTML='<
 document.querySelector('#bar button[onclick="nav(\'skan\')"]').insertAdjacentHTML('afterend','<button onclick="showQR()">📱<small>Skanuj telefonem</small></button>');
 (document.querySelector('.login')||$('loginScreen')).insertAdjacentHTML('beforeend','<p><button onclick="showQR()">📱 Skanuj telefonem</button></p>');
 const zb=document.querySelector('[onclick="park()"]');zb.textContent='Recepta';zb.setAttribute('onclick','recipe()');
-function recipe(){if(paid>0)return status('Najpierw dokończ płatność.');R={step:1,buf:'',sel:-1,q:1,msg:''};const o=document.createElement('div');o.id='rx';document.body.append(o);rxDraw()}
-function rxDraw(){const o=$('rx'),list=R.step===3,all=list&&R.items.every(i=>i.done>=i.qty);
+function recipe(){if(paid>0)return status('Najpierw dokończ płatność.');R={step:1,buf:'',sel:-1,q:1,msg:'',main:cont};const o=document.createElement('div');o.id='rx';document.body.append(o);rxDraw()}
+function rxDraw(){if(R.step===3)rxScanEnd();const o=$('rx'),list=R.step===3,all=list&&R.items.every(i=>i.done>=i.qty);
 o.innerHTML=`<div class="win"><div class="title">Recepta</div><div class="body"><p>${['Wpisz kod recepty','Wpisz kod dostępu','Kliknij produkt, potem zeskanuj go lub wpisz PLU'][R.step-1]}</p>
 ${list?R.items.map((i,n)=>`<button class="it ${i.done>=i.qty?'ok':n===R.sel?'sel':''}" data-n="${n}">${esc(i.name)} × ${i.qty} (odblokowane ${i.done})</button>`).join(''):''}
 <div class="scr">${R.step===2?'•'.repeat(R.buf.length):esc(R.buf)}</div><div class="keys">${['1','2','3','4','5','6','7','8','9','⌫','0','C'].map(k=>`<button data-k="${k}">${k}</button>`).join('')}</div><b>${esc(R.msg)}</b></div>
-<div class="acts">${list?'<button data-a="qty">ILOŚĆ</button><button data-a="plu">PLU</button>':''}<button data-a="no">Anuluj</button>${!list?'<button data-a="ok">Dalej</button>':all?'<button data-a="done">Zatwierdź</button>':''}</div></div>`;
+<div class="acts">${list?'<button data-a="qty">ILOŚĆ</button><button data-a="plu">PLU</button>':''}<button data-a="no">Anuluj</button>${!list?'<button data-a="cam">📷 Skanuj</button><button data-a="ok">Dalej</button>':all?'<button data-a="done">Zatwierdź</button>':''}</div></div>`;
 o.querySelectorAll('button').forEach(b=>b.onclick=()=>{const d=b.dataset;
 if(d.n){R.sel=+d.n;R.buf='';R.q=1;R.msg=''}else if(d.k){R.buf=d.k==='C'?'':d.k==='⌫'?R.buf.slice(0,-1):R.buf+d.k}
-else if(d.a==='no')return o.remove();else if(d.a==='qty'){R.q=Math.max(1,+R.buf||1);R.buf='';R.msg='Ilość '+R.q+'. Wpisz PLU i naciśnij PLU.'}
+else if(d.a==='cam')return rxScan();else if(d.a==='no'){o.remove();return rxScanEnd()}else if(d.a==='qty'){R.q=Math.max(1,+R.buf||1);R.buf='';R.msg='Ilość '+R.q+'. Wpisz PLU i naciśnij PLU.'}
 else if(d.a==='plu')return rxCode(R.buf);else if(d.a==='done')return rxDone();else rxNext();rxDraw()})}
+function rxScan(){R.cam=true;startScan(c=>{c=c.trim();if(!$('rx')||R.step>2||(R.step===2&&c===R.rec.code))return;rxCode(c);rxScanEnd()})}
+function rxScanEnd(){if(!R.cam)return;R.cam=false;stopScan();if(R.main)mainScan()}
 function rxNext(){if(R.step===1){R.rec=recipes.find(r=>r.code===R.buf);R.msg=!R.rec?'Nie ma takiej recepty.':R.rec.used||pend.includes(R.rec.code)?'Ta recepta jest już zrealizowana.':'';if(!R.msg)R.step=2}
 else if(R.buf!==R.rec.pin)R.msg='Błędny kod dostępu.';else{R.step=3;R.msg='';R.items=R.rec.items.map(i=>({...i,name:(find(i.code)||{}).name||'Brak w bazie: '+i.code,done:0}))}R.buf=''}
-function rxCode(c){if(R.step<3){R.buf=c;rxNext();return rxDraw()}
+function rxCode(c){if(R.step<3){R.buf=c.trim();R.msg='';return rxDraw()}
 const i=R.items[R.sel],p=find(c);R.buf='';
 if(!i)R.msg='Najpierw kliknij produkt na liście.';else if(!p||p.code!==i.code)R.msg='To nie jest wybrany produkt.';
 else if(i.done+R.q>i.qty)R.msg='Za duża ilość.';else{i.done+=R.q;R.msg='Odblokowano.';if(i.done>=i.qty)R.sel=-1}R.q=1;rxDraw()}
@@ -645,6 +647,7 @@ try{connect()}catch(e){status("Brak połączenia dla telefonu i bazy.")}
 .win .acts button,#rx .keys button,#rx .it,.dialog:not(.big) button{background:#dce4ee!important;color:#111!important;border:2px solid #f6f9fc!important;border-radius:0!important;box-shadow:0 0 0 1px #8294ab;font-weight:400!important;min-width:100px;min-height:56px;font-size:20px}
 #rx .keys button{min-width:0}
 #rx .it.sel{background:#fff0a8!important}#rx .it.ok{background:#bfe5c0!important}
+body:has(#rx) #scanBox{z-index:1950!important}
 </style><script>
 const phoneBase=onPhone;onPhone=c=>{const t=phoneBase(c);if(/^(Dodano|Klient|Zwrot|Kasa odblokowana|Wpisano|Zatwierdzono)/.test(t)||(t.startsWith('Recepta')&&$('rx')&&R.msg==='Odblokowano.'))beep(.15);return t};
 document.addEventListener('pointerdown',()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume()}catch(e){}});
@@ -667,7 +670,7 @@ for(const t of ['touchstart','touchend','mousedown','keydown'])document.addEvent
 const editBook=edit;edit=function(){editBook();$('dialog').lastElementChild.insertAdjacentHTML('beforeend',`<section><h3>Książeczka na naklejki (maskotka)</h3><label>Kod kreskowy książeczki</label><input id="bkc" value="${esc(BOOK_CODE)}"><label>Ile naklejek do uzbierania</label><input id="bkn" type="number" min="1" value="${GIFT_ST}"><button class="green" onclick="saveBook()">Zapisz książeczkę</button><p id="bkm" role="status"></p></section>`)};
 function saveBook(){const c=$('bkc').value.trim(),n=Math.floor(+$('bkn').value);if(c.length<4||n<1||products.some(p=>p.barcode===c||p.code===c)){$('bkm').textContent='Błędny kod lub liczba (kod nie może należeć do produktu).';return}applyOp({t:'set',v:{bookCode:c,giftSt:n}});putRec();$('bkm').textContent='Zapisano.'}
 const scanBookField=onPhone;onPhone=c=>{const f=shown('bkc');if(f){f.value=c;return 'Wpisano kod książeczki: '+c}return scanBookField(c)};
-document.querySelector('#cash header span').insertAdjacentText('beforeend',' | wersja 30.12c');
+document.querySelector('#cash header span').insertAdjacentText('beforeend',' | wersja 30.12f');
 </script><script>
 /* Paragony na karcie klienta i zwroty z paragonu */
 const r2=v=>Math.round(v*100+1e-6)/100,digits=v=>String(v||'').replace(/\D/g,'').slice(-9);
