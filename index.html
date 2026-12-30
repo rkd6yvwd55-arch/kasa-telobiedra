@@ -590,7 +590,7 @@ c.on('open',()=>{if(!base){const q=document.getElementById('qr');if(q)q.remove()
 c.on('data',m=>{if(String(m.t).startsWith('term-')){onTerm(c,m);return}if(m.t==='gift'){c.send(giftFor(m.v));return}if(m.t==='receipts'){c.send(receiptsFor(m.v));return}if(m.t==='code'){c.send({t:'ok',text:onPhone(String(m.v))})}else{if(m.t!=='get'){applyOp(m);save()}putRec()}});
 c.on('close',()=>bases=bases.filter(x=>x!==c))});
 peer.on('disconnected',()=>setTimeout(()=>!peer.destroyed&&peer.reconnect(),2000));
-peer.on('error',e=>{if(e.type==='unavailable-id'){status('Kasa jest otwarta w innym oknie. Zamknij je.');peer.destroy()}})}
+peer.on('error',e=>{if(e.type==='unavailable-id'){status('Kasa jest otwarta w innym oknie. Zamknij je.');peer.destroy();setTimeout(connect,8000)}})}
 const shown=id=>{const e=document.getElementById(id);return e&&e.offsetParent!==null?e:null};
 function onPhone(c){
 if(document.getElementById('rx')){rxCode(c);return 'Recepta: '+c}
@@ -831,7 +831,6 @@ function termQR(){$('qr')&&$('qr').remove();showQR();const o=$('qr');o.querySele
 const qrT=showQR;showQR=function(){qrT();const o=$('qr'),p=o.querySelector('p');p.insertAdjacentHTML('afterend','<button onclick="termQR()">Kod QR dla terminala</button> ')};
 /* kasa sama odnawia połączenie */
 const wake=()=>{if(!kpeer||kpeer.destroyed){try{connect()}catch(e){}}else if(kpeer.disconnected)kpeer.reconnect()};
-setInterval(wake,10000);addEventListener('online',wake);document.addEventListener('visibilitychange',()=>!document.hidden&&wake());
 const payT=payment;payment=function(type){const due=r2(total()-paid);if(tpay)return;if(type!=='card'||!cart.length||due<=0||stickerCount()>stickerMax())return payT(type);termAsk(due,()=>payT('card'))};
 const splitT=splitPay;splitPay=function(){const{c,k}=split;if(tpay)return;if(!(c>0&&k>0)||stickerCount()>stickerMax())return splitT();closeModal();termAsk(k/100,()=>splitT())};
 const phoneT=onPhone;onPhone=function(c){if(tpay)return 'Trwa płatność kartą.';return phoneT.apply(this,arguments)};
