@@ -841,7 +841,7 @@ const prQ=()=>JSON.parse(localStorage.getItem('kasaPrintQ')||'[]'),prKeep=q=>loc
 prOk=()=>printer&&printer.open&&Date.now()-printerSeen<10000;
 function onPrinter(c,m){printer=c;printerSeen=Date.now();
  if(m.t==='print-hello'){const q=$('qr');if(q&&q.dataset.pr){q.remove();status('Drukarka połączona.')}}
- if(m.t==='print-hello')prQ().forEach(r=>c.send({t:'print',r}));
+ if(m.t==='print-hello'||m.t==='print-ping')prQ().forEach(r=>c.send({t:'print',r}));
  if(m.t==='print-ping')c.send({t:'print-pong'});
  if(m.t==='print-ok')prKeep(prQ().filter(r=>r.id!==m.id))}
 function prSend(r){prKeep([...prQ(),r]);if(prOk())printer.send({t:'print',r});else status('Drukarka niepołączona. Paragon wydrukuje się po połączeniu.')}
