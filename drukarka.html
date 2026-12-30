@@ -4,7 +4,7 @@
 body{margin:0;padding:16px;background:#e5e7eb;font:15px sans-serif;text-align:center}
 input{display:block;margin:6px auto;padding:8px;width:280px}button{padding:10px 16px}
 #paper{box-sizing:border-box;width:46mm;margin:16px auto;padding:0 2.5mm;background:#fff;color:#000;text-align:left;font:500 13px/1.2 "Sofia Sans Extra Condensed","Arial Narrow",sans-serif;overflow-wrap:anywhere}
-#paper:empty{display:none}.c{text-align:center}.r{text-align:right}#bc,.gcbc{display:block;width:100%;height:auto}.gcard{margin-top:6mm;border-top:1px dashed #000;padding-top:2mm}
+#paper:empty{display:none}.c{text-align:center}.r{text-align:right}#bc,.gcbc{display:block;width:100%;height:auto}.rx{padding:2mm 0 4mm}.gcard{margin-top:6mm;border-top:1px dashed #000;padding-top:2mm}
 .l{display:flex;justify-content:space-between;gap:4px}.l span:first-child{min-width:0}.l span:last-child{white-space:nowrap}
 .title{font-size:19px;line-height:1.2;font-weight:600;margin:2px 0}.big{font-size:20px;font-weight:600;margin:3px 0}
 @page{margin:0}
@@ -21,8 +21,8 @@ const $=id=>document.getElementById(id),esc=v=>String(v).replace(/[&<>"]/g,x=>'&
 n=v=>Number(v).toFixed(2).replace('.',','),line=(a,b,c='')=>`<div class="l ${c}"><span>${a}</span><span>${b}</span></div>`;
 ['name','addr','nip'].forEach(k=>{$(k).value=localStorage.getItem('druk_'+k)||'';$(k).oninput=()=>localStorage.setItem('druk_'+k,$(k).value)});
 const method=r=>{const p=String(r.pay||'').replace(/karta podarunkowa/gi,'');return /kart/i.test(p)?'KARTĄ':/got[óo]wk|reszt/i.test(p)?'GOTÓWKĄ':''};
-function drawRx(r){const code=(t,v)=>`<div class="c gcard"><div class="title">${t}</div><svg class="gcbc" data-code="${esc(v)}"></svg><div class="big">${esc(v)}</div></div>`;
-$('paper').innerHTML=`<div class="c">${esc($('name').value||'SKLEP')}<br>${esc($('addr').value)}</div><div class="c title">RECEPTA</div><div class="r">${esc(r.date)}</div>${r.items.map(i=>`<div>${esc(i.name).toUpperCase()} × ${esc(i.qty)}</div>`).join('')}${code('KOD RECEPTY',r.no)}${code('KOD DOSTĘPU',r.pin)}`;bars()}
+function drawRx(r){const code=(t,v)=>`<div class="c rx"><div class="title">${t}</div><svg class="gcbc" data-code="${esc(v)}"></svg><div class="big">${esc(v)}</div></div>`;
+$('paper').innerHTML=`${code('NUMER RECEPTY',r.no)}${code('KOD DOSTĘPU',r.pin)}`;bars()}
 const bars=()=>window.JsBarcode&&document.querySelectorAll('.gcbc').forEach(e=>JsBarcode(e,e.dataset.code,{format:'CODE128',displayValue:false,height:50,width:2,margin:8}));
 function draw(r){if(r.rx)return drawRx(r);const ret=r.ret,[day,time='']=String(r.date).split(', ');$('paper').innerHTML=`<div class="c">${esc($('name').value||'SKLEP')}<br>${esc($('addr').value)}${$('nip').value?'<br>NIP: '+esc($('nip').value):''}</div>
 ${line('Data: '+esc(day),'Godz. '+esc(time.slice(0,5)))}<div class="r">nr dok. ${esc(r.no)}</div><div class="c title">${ret?'PARAGON ZWROTU':'PARAGON NIEFISKALNY'}</div>${ret?'<div class="c">NIEFISKALNY</div>':''}${r.copy?'<div class="c">KOPIA</div>':''}
