@@ -1,0 +1,16 @@
+<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Test połączenia</title>
+<body style="font:17px/1.6 sans-serif;padding:16px;margin:0"><h3>Test połączenia z kasą</h3><div id="log"></div>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+const log=(t,ok)=>document.getElementById('log').insertAdjacentHTML('beforeend','<p>'+(ok===true?'✅ ':ok===false?'❌ ':'… ')+String(t).replace(/</g,'&lt;')+'</p>');
+(async()=>{
+ try{const r=await fetch('https://0.peerjs.com/peerjs/id?ts='+Date.now());if(!r.ok)throw Error(r.status);log('1. Serwer odpowiada',true)}catch(e){return log('1. Serwer nie odpowiada: '+e.message,false)}
+ if(!window.Peer)return log('2. Nie wczytała się biblioteka połączeń',false);
+ const peer=new Peer();let opened=false,done=false;
+ setTimeout(()=>{if(!opened)log('2. Brak stałego połączenia z serwerem (15 s)',false);else if(!done)log('3. Kasa znaleziona, ale urządzenia nie mogą się połączyć (15 s)',false)},15000);
+ peer.on('error',e=>{done=true;opened=true;log('Błąd: '+e.type+' – '+e.message,false)});
+ peer.on('open',()=>{opened=true;log('2. Stałe połączenie z serwerem działa',true);log('3. Łączę z kasą');
+  const c=peer.connect(new URLSearchParams(location.search).get('k')||'kasa6123-9c83639697bbaef1',{reliable:true});
+  c.on('open',()=>{done=true;log('3. Połączono z kasą',true)})});
+})();
+</script></body></html>
