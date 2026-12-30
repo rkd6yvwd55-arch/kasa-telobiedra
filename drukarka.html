@@ -7,6 +7,8 @@ input{display:block;margin:6px auto;padding:8px;width:280px}button{padding:10px 
 #paper:empty{display:none}.c{text-align:center}.r{text-align:right}#bc,.gcbc{display:block;width:100%;height:auto}.rx{padding:2mm 0 4mm}.gcard{margin-top:6mm;border-top:1px dashed #000;padding-top:2mm}
 .l{display:flex;justify-content:space-between;gap:4px}.l span:first-child{min-width:0}.l span:last-child{white-space:nowrap}
 .title{font-size:19px;line-height:1.2;font-weight:600;margin:2px 0}.big{font-size:20px;font-weight:600;margin:3px 0}
+.sec{padding-bottom:8mm}.head{border-top:2px solid #000;border-bottom:2px solid #000;padding:1mm 0}
+.prod{border-bottom:1px dashed #000;padding:1.5mm 0;break-inside:avoid}
 @page{margin:0}
 @media print{body{background:#fff;padding:0}#ui{display:none}#paper{margin:0}}
 </style>
@@ -24,7 +26,8 @@ const method=r=>{const p=String(r.pay||'').replace(/karta podarunkowa/gi,'');ret
 function drawRx(r){const code=(t,v)=>`<div class="c rx"><div class="title">${t}</div><svg class="gcbc" data-code="${esc(v)}"></svg><div class="big">${esc(v)}</div></div>`;
 $('paper').innerHTML=`${code('NUMER RECEPTY',r.no)}${code('KOD DOSTĘPU',r.pin)}`;bars()}
 const bars=()=>window.JsBarcode&&document.querySelectorAll('.gcbc').forEach(e=>JsBarcode(e,e.dataset.code,{format:'CODE128',displayValue:false,height:50,width:2,margin:8}));
-function draw(r){if(r.rx)return drawRx(r);const ret=r.ret,[day,time='']=String(r.date).split(', ');$('paper').innerHTML=`<div class="c">${esc($('name').value||'SKLEP')}<br>${esc($('addr').value)}${$('nip').value?'<br>NIP: '+esc($('nip').value):''}</div>
+function drawList(r){$('paper').innerHTML=r.list.map(s=>`<div class="sec"><div class="c title head">${esc(s.cat).toUpperCase()}</div>${s.items.map(i=>line(esc(i.name),esc(i.num),'prod')).join('')}</div>`).join('')}
+function draw(r){if(r.list)return drawList(r);if(r.rx)return drawRx(r);const ret=r.ret,[day,time='']=String(r.date).split(', ');$('paper').innerHTML=`<div class="c">${esc($('name').value||'SKLEP')}<br>${esc($('addr').value)}${$('nip').value?'<br>NIP: '+esc($('nip').value):''}</div>
 ${line('Data: '+esc(day),'Godz. '+esc(time.slice(0,5)))}<div class="r">nr dok. ${esc(r.no)}</div><div class="c title">${ret?'PARAGON ZWROTU':'PARAGON NIEFISKALNY'}</div>${ret?'<div class="c">NIEFISKALNY</div>':''}${r.copy?'<div class="c">KOPIA</div>':''}
 ${r.items.map(i=>`<div>${esc(i.name).toUpperCase()}</div><div class="r">${String(i.qty).replace('.',',')} ${i.kg?'KG':'SZT'} * ${n(i.price)} = ${n(i.sum)}</div>`).join('')}
 ${r.disc>0?line('RABAT','-'+n(r.disc)):''}${line(ret?'ZWROT PLN':'SUMA PLN',n(r.total),'big')}
