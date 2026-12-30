@@ -1,12 +1,12 @@
 <!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Drukarka paragonów</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@500;600&display=swap">
 <style>
 body{margin:0;padding:16px;background:#e5e7eb;font:15px sans-serif;text-align:center}
 input{display:block;margin:6px auto;padding:8px;width:280px}button{padding:10px 16px}
-#paper{zoom:.8;box-sizing:border-box;width:42mm;margin:16px auto;padding:1mm;background:#fff;color:#000;text-align:left;font:11px/1.25 "Roboto Condensed","Arial Narrow",sans-serif;overflow-wrap:anywhere}
+#paper{box-sizing:border-box;width:48mm;margin:16px auto;padding:0;background:#fff;color:#000;text-align:left;font:500 13px/1.2 "Sofia Sans Extra Condensed","Arial Narrow",sans-serif;overflow-wrap:anywhere}
 #paper:empty{display:none}.c{text-align:center}.r{text-align:right}#bc{display:block;width:100%;height:auto}
 .l{display:flex;justify-content:space-between;gap:4px}.l span:first-child{min-width:0}.l span:last-child{white-space:nowrap}
-.title{font-size:15px;line-height:1.2;font-weight:700;margin:2px 0}.big{font-size:16px;font-weight:700;margin:3px 0}
+.title{font-size:19px;line-height:1.2;font-weight:600;margin:2px 0}.big{font-size:20px;font-weight:600;margin:3px 0}
 @page{margin:0}
 @media print{body{background:#fff;padding:0}#ui{display:none}#paper{margin:0}}
 </style>
@@ -27,7 +27,7 @@ ${r.disc>0?line('RABAT','-'+n(r.disc)):''}${line('SUMA PLN',n(r.total),'big')}
 <div class="c">ROZLICZENIE PŁATNOŚCI</div>${r.gc?line('KARTA PODARUNKOWA',n(r.gc)):''}<div style="white-space:pre-line">${esc(r.pay)}</div>
 <div class="r">${esc(r.date)}</div><div class="c">NUMER PARAGONU: ${esc(r.no)}<svg id="bc"></svg><br>Dziękujemy za zakupy!</div>`;
 window.JsBarcode&&JsBarcode('#bc','P'+r.no,{format:'CODE128',displayValue:false,height:50,width:2,margin:8})}
-const fontsReady=()=>Promise.race([Promise.all(['400','700'].map(w=>document.fonts.load(w+' 11px "Roboto Condensed"','Ąż'))).catch(()=>{}),new Promise(r=>setTimeout(r,2000))]);
+const fontsReady=()=>Promise.race([Promise.all(['500','600'].map(w=>document.fonts.load(w+' 13px "Sofia Sans Extra Condensed"','Ąż'))).catch(()=>{}),new Promise(r=>setTimeout(r,2000))]);
 let queue=[],busy=false,done=JSON.parse(localStorage.getItem('druk_done')||'[]');
 function next(){if(busy||!queue.length)return;busy=true;draw(queue.shift());setTimeout(async()=>{await fontsReady();window.print();busy=false;setTimeout(next,500)},100)}
 $('again').onclick=()=>$('paper').innerHTML&&window.print();
