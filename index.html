@@ -816,7 +816,9 @@ function onTerm(c,m){term=c;termSeen=Date.now();
  if(!tpay||m.id!==tpay.id)return;
  if(m.t==='term-cancel'){termEnd();status('Płatność kartą anulowana.')}
  if(m.t==='term-done'){const n=(+localStorage.getItem('kasaTermN')||0)+1,ok=n%7!==0,done=tpay.done;localStorage.setItem('kasaTermN',n);
-  c.send({t:'result',ok});termEnd();if(ok)done();else infoWin('Płatność kartą','<b>Płatność odrzucona</b><small>Spróbuj ponownie lub wybierz gotówkę.</small>',()=>{})}}
+  c.send({t:'result',ok});termEnd();if(ok)open(`<h2>Czy drukować potwierdzenie?</h2>`+['TAK','NIE'].map((t,i)=>`<button class="big-btn ${i?'dark':'green'}" onclick="printAnswer()">${t}</button>`).join(''),false,true),printDone=done;else infoWin('Płatność kartą','<b>Płatność odrzucona</b><small>Spróbuj ponownie lub wybierz gotówkę.</small>',()=>{})}}
+let printDone=null;
+function printAnswer(){const d=printDone;printDone=null;closeModal();if(d)d()}
 function termEnd(){clearInterval(tpay.timer);tpay=null;closeModal()}
 function termAsk(amt,done){if(!termOk())return infoWin('Terminal','Terminal niepołączony<small>Otwórz terminal.html i naciśnij Uruchom terminal.</small>',()=>{});
  tpay={id:Date.now(),amt,done,timer:setInterval(()=>{if(!termOk()){termEnd();status('Utracono połączenie z terminalem.')}},2000)};

@@ -1,30 +1,37 @@
-<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1120"><title>Terminal</title>
-<style>*{box-sizing:border-box}html,body{height:100%;margin:0}body{background:#0b1120;color:#fff;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;justify-content:center}
-main{width:100%;max-width:420px;display:flex;flex-direction:column;padding:16px;text-align:center}
-header{display:flex;justify-content:space-between;font-size:13px;color:#94a3b8}
-#screen{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px}
-#amt{font-size:54px;font-weight:700}#msg{font-size:20px}
-.ok{background:#15803d}.bad{background:#991b1b}
-button{border:0;border-radius:10px;padding:16px;font-size:20px;font-weight:600;color:#fff;background:#1e293b;width:100%}
-#keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#go{background:#2563eb}#cancel{background:#dc2626}
+<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#ffffff"><title>Terminal</title>
+<style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{height:100%;margin:0}body{background:#f4f5f7;color:#101828;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;display:flex;justify-content:center}
+main{width:100%;max-width:420px;height:100%;display:flex;flex-direction:column;background:#fff;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);text-align:center}
+.bar{display:flex;justify-content:space-between;font-size:11px;color:#667085;padding:8px 20px}
+h1{font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#667085;margin:0;padding:6px 0 12px;border-bottom:1px solid #eaecf0}
+.row{padding:18px 20px 6px}.row span:first-child{display:block;font-size:13px;color:#667085}#amt{display:block;font-size:42px;font-weight:600;letter-spacing:-.02em;min-height:52px;font-variant-numeric:tabular-nums}
+#art{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;color:#1d4ed8}#art svg{height:80%;max-height:96px}
+#box{font-size:17px;font-weight:600;padding:8px 20px 16px;min-height:48px}
+.ok #box{color:#067647}.ok #art{color:#067647}.bad #box,.bad #art{color:#b42318}
+#keys{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#e4e7ec;border-top:1px solid #e4e7ec}
+#keys button{border:0;height:7.8vh;min-height:44px;font-family:inherit;font-size:25px;font-weight:400;background:#fff;color:#101828}#keys button:active{background:#eef2f6}
+#keys #cancel{background:#b42318;color:#fff}#keys #okb{background:#067647;color:#fff}
+#go{margin:0 20px 16px;padding:14px;border:0;border-radius:8px;background:#101828;color:#fff;font-size:15px;font-weight:600;font-family:inherit}
 [hidden]{display:none!important}video,canvas{position:fixed;width:1px;height:1px;opacity:0}</style>
-<main><header><span>Terminal płatniczy · symulacja</span><span id="net">rozłączony</span></header>
-<div id="screen"><div id="amt"></div><div id="msg">Naciśnij przycisk, aby uruchomić terminal.</div><div id="keys" hidden></div></div>
-<button id="go">Uruchom terminal</button><button id="cancel" hidden>ANULUJ</button></main>
+<main><div class="bar"><span id="net">rozłączony</span><span id="clock"></span></div><h1>Sprzedaż</h1>
+<div class="row"><span>Kwota do zapłaty</span><span id="amt"></span></div>
+<div id="art"><svg viewBox="0 0 100 80" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" aria-label="Płatność zbliżeniowa"><path d="M28 28q8 12 0 24M42 20q14 20 0 40M56 12q20 28 0 56M70 4q27 36 0 72"/></svg></div>
+<div id="box"><span id="msg">Uruchom terminal</span></div>
+<button id="go">Uruchom terminal</button>
+<div id="keys"></div></main>
 <video playsinline muted></video><canvas width="16" height="12"></canvas>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 const $=id=>document.getElementById(id),v=document.querySelector('video'),g=document.querySelector('canvas').getContext('2d',{willReadFrequently:true});
 let audio,peer,conn,pay=null,step='idle',pin='',base=0,dark=0;
 function beep(sec,hz=1000,at=0){const o=audio.createOscillator(),a=audio.createGain(),t=audio.currentTime+at;o.frequency.value=hz;a.gain.value=.4;o.connect(a).connect(audio.destination);o.start(t);o.stop(t+sec)}
-function view(msg,cls){document.body.className=cls||'';$('msg').textContent=msg;$('amt').textContent=pay?pay.amt.toFixed(2).replace('.',',')+' zł':'';$('keys').hidden=step!=='pin';$('cancel').hidden=!pay}
+function view(msg,cls){document.body.className=cls||'';$('msg').textContent=msg;$('amt').textContent=pay?pay.amt.toFixed(2).replace('.',',')+' PLN':''}
 function idle(){pay=null;step='idle';view('Gotowy. Czekam na kasę.')}
 function connect(){if(peer)peer.destroy();conn=null;peer=new Peer();
  peer.on('open',()=>{conn=peer.connect('kasa6123-9c83639697bbaef1',{reliable:true});
   conn.on('open',()=>{$('net').textContent='połączony';conn.send({t:'term-hello'})});
   conn.on('close',lost);
   conn.on('data',d=>{if(d.t==='pay'){if(pay&&pay.id===d.id)return;pay=d;step='card';pin='';base=0;dark=0;view('Zbliż kartę')}
-   if(d.t==='result'){step='end';if(d.ok){beep(1.2);view('Płatność zrealizowana','ok')}else{[0,.35,.7].forEach(t=>beep(.2,320,t));view('Płatność odrzucona','bad')}const p=pay;$('cancel').hidden=true;setTimeout(()=>pay===p&&idle(),3000)}})});
+   if(d.t==='result'){step='end';if(d.ok){beep(1.2);view('Płatność zrealizowana','ok')}else{[0,.35,.7].forEach(t=>beep(.2,320,t));view('Płatność odrzucona','bad')}const p=pay;setTimeout(()=>pay===p&&idle(),3000)}})});
  peer.on('error',lost)}
 let again;function lost(){$('net').textContent='rozłączony';clearTimeout(again);again=setTimeout(connect,3000)}
 setInterval(()=>conn&&conn.open&&conn.send({t:'term-ping'}),3000);
@@ -34,9 +41,11 @@ setInterval(()=>{if(step!=='card'||v.readyState<2)return;g.drawImage(v,0,0,16,12
  if(l>45){base=Math.max(base,l);dark=0;return}
  if(!base){view('Zbliż kartę (odsłoń kamerę, jest za ciemno)');return}
  if(l<Math.max(25,base*.3)){if(++dark<5)return;if(pay.amt>100){step='pin';beep(.15);view('Wpisz PIN')}else done()}else dark=0},100);
-$('keys').innerHTML=['1','2','3','4','5','6','7','8','9','C','0','OK'].map(k=>`<button>${k}</button>`).join('');
-$('keys').onclick=e=>{const k=e.target.textContent;if(step!=='pin'||k.length>2)return;if(k==='OK'){if(pin.length===4)done();return}pin=k==='C'?'':(pin+k).slice(0,4);view('PIN: '+'•'.repeat(pin.length))};
-$('cancel').onclick=()=>{if(conn&&conn.open)conn.send({t:'term-cancel',id:pay.id});idle()};
+$('keys').innerHTML=['1','2','3','4','5','6','7','8','9'].map(k=>`<button>${k}</button>`).join('')+'<button id="cancel" aria-label="Anuluj">✕</button><button>0</button><button id="okb" aria-label="Zatwierdź">✓</button>';
+$('keys').onclick=e=>{const b=e.target.closest('button');if(!b||!pay)return;
+ if(b.id==='cancel'){if(step!=='card'&&step!=='pin')return;if(conn&&conn.open)conn.send({t:'term-cancel',id:pay.id});[0,.9,1.8].forEach(t=>beep(.6,600,t));step='end';view('Płatność anulowana','bad');const p=pay;setTimeout(()=>pay===p&&idle(),3000);return}
+ if(step!=='pin')return;if(b.id==='okb'){if(pin.length===4)done();return}pin=(pin+b.textContent).slice(0,4);view('PIN: '+'•'.repeat(pin.length))};
+setInterval(()=>$('clock').textContent=new Date().toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'}),1000);
 $('go').onclick=async()=>{audio=new(window.AudioContext||window.webkitAudioContext)();audio.resume();
  try{v.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}});await v.play()}catch(e){return view('Brak dostępu do kamery. Zezwól na nią i spróbuj ponownie.')}
  navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{});$('go').hidden=true;idle();connect()};
