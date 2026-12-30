@@ -2,10 +2,10 @@
 <style>
 body{margin:0;padding:16px;background:#e5e7eb;font:15px sans-serif;text-align:center}
 input{display:block;margin:6px auto;padding:8px;width:280px}button{padding:10px 16px}
-#paper{width:48mm;box-sizing:border-box;overflow-wrap:anywhere;margin:16px auto;padding:1mm;background:#fff;color:#000;text-align:left;font:11px/1.3 "Courier New",monospace;font-weight:600}
-#paper:empty{display:none}.c{text-align:center}hr{border:0;border-top:1px dashed #000}
-.l{display:flex;justify-content:space-between;gap:6px}.l span:last-child{white-space:nowrap}
-.big{font-size:14px;font-weight:700}
+#paper{width:44mm;margin:16px auto;padding:1mm;background:#fff;color:#000;text-align:left;font:13px/1.25 Bahnschrift,"Arial Narrow",sans-serif;font-stretch:condensed;overflow-wrap:anywhere}
+#paper:empty{display:none}.c{text-align:center}.r{text-align:right}#bc{display:block;width:100%;height:auto}
+.l{display:flex;justify-content:space-between;gap:4px}.l span:first-child{min-width:0}.l span:last-child{white-space:nowrap}
+.title{font-size:19px;line-height:1.1;font-weight:700;margin:2px 0}.big{font-size:19px;font-weight:700;margin:3px 0}
 @page{margin:0}
 @media print{body{background:#fff;padding:0}#ui{display:none}#paper{margin:0}}
 </style>
@@ -19,13 +19,13 @@ input{display:block;margin:6px auto;padding:8px;width:280px}button{padding:10px 
 const $=id=>document.getElementById(id),esc=v=>String(v).replace(/[&<>"]/g,x=>'&#'+x.charCodeAt(0)+';'),
 n=v=>Number(v).toFixed(2).replace('.',','),line=(a,b,c='')=>`<div class="l ${c}"><span>${a}</span><span>${b}</span></div>`;
 ['name','addr','nip'].forEach(k=>{$(k).value=localStorage.getItem('druk_'+k)||'';$(k).oninput=()=>localStorage.setItem('druk_'+k,$(k).value)});
-function draw(r){$('paper').innerHTML=`<div class="c"><div class="big">${esc($('name').value||'SKLEP')}</div>${esc($('addr').value)}${$('nip').value?'<br>NIP '+esc($('nip').value):''}</div>
-${line(esc(r.date),'nr '+esc(r.no))}<div class="c big">PARAGON NIEFISKALNY</div><hr>
-${r.items.map(i=>`<div>${esc(i.name)}</div>${line(String(i.qty).replace('.',',')+(i.kg?' kg':' szt')+' x '+n(i.price),n(i.sum))}`).join('')}<hr>
-${r.disc>0?line('Rabat','-'+n(r.disc)):''}${line('SUMA PLN',n(r.total),'big')}<hr>
-${r.gc?line('Karta podarunkowa',n(r.gc)):''}<div style="white-space:pre-line">${esc(r.pay)}</div><hr>
-<div class="c">Dziękujemy za zakupy!<br><br>Numer paragonu<div class="big">${esc(r.no)}</div><svg id="bc" style="max-width:100%"></svg></div><br>`;
-window.JsBarcode&&JsBarcode('#bc','P'+r.no,{format:'CODE128',displayValue:false,height:50,width:2,margin:6})}
+function draw(r){$('paper').innerHTML=`<div class="c">${esc($('name').value||'SKLEP')}<br>${esc($('addr').value)}${$('nip').value?'<br>NIP: '+esc($('nip').value):''}</div>
+<div class="r">nr dok. ${esc(r.no)}</div><div class="c title">PARAGON<br>NIEFISKALNY</div>
+${r.items.map(i=>`<div>${esc(i.name).toUpperCase()}</div><div class="r">${String(i.qty).replace('.',',')} ${i.kg?'KG':'SZT'} * ${n(i.price)} = ${n(i.sum)}</div>`).join('')}
+${r.disc>0?line('RABAT','-'+n(r.disc)):''}${line('SUMA PLN',n(r.total),'big')}
+<div class="c">ROZLICZENIE PŁATNOŚCI</div>${r.gc?line('KARTA PODARUNKOWA',n(r.gc)):''}<div style="white-space:pre-line">${esc(r.pay)}</div>
+<div class="r">${esc(r.date)}</div><div class="c">NUMER PARAGONU: ${esc(r.no)}<svg id="bc"></svg><br>Dziękujemy za zakupy!</div>`;
+window.JsBarcode&&JsBarcode('#bc','P'+r.no,{format:'CODE128',displayValue:false,height:50,width:2,margin:8})}
 let queue=[],busy=false,done=JSON.parse(localStorage.getItem('druk_done')||'[]');
 function next(){if(busy||!queue.length)return;busy=true;draw(queue.shift());setTimeout(()=>{window.print();busy=false;setTimeout(next,500)},100)}
 $('again').onclick=()=>$('paper').innerHTML&&window.print();
