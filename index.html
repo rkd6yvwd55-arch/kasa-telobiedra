@@ -662,4 +662,9 @@ const wakeSound=()=>{try{if(staleSound||!ac||ac.state==='closed'){if(ac&&ac.stat
 document.addEventListener('visibilitychange',()=>{if(document.hidden)staleSound=true});
 addEventListener('pagehide',()=>staleSound=true);addEventListener('blur',()=>{if(document.hidden)staleSound=true});
 for(const t of ['touchstart','touchend','mousedown','keydown'])document.addEventListener(t,wakeSound,{capture:true,passive:true});
+</script><script>
+const editBook=edit;edit=function(){editBook();$('dialog').lastElementChild.insertAdjacentHTML('beforeend',`<section><h3>Książeczka na naklejki (maskotka)</h3><label>Kod kreskowy książeczki</label><input id="bkc" value="${esc(BOOK_CODE)}"><label>Ile naklejek do uzbierania</label><input id="bkn" type="number" min="1" value="${GIFT_ST}"><button class="green" onclick="saveBook()">Zapisz książeczkę</button><p id="bkm" role="status"></p></section>`)};
+function saveBook(){const c=$('bkc').value.trim(),n=Math.floor(+$('bkn').value);if(c.length<4||n<1||products.some(p=>p.barcode===c||p.code===c)){$('bkm').textContent='Błędny kod lub liczba (kod nie może należeć do produktu).';return}applyOp({t:'set',v:{bookCode:c,giftSt:n}});putRec();$('bkm').textContent='Zapisano.'}
+const scanBookField=onPhone;onPhone=c=>{const f=shown('bkc');if(f){f.value=c;return 'Wpisano kod książeczki: '+c}return scanBookField(c)};
+document.querySelector('#cash header span').insertAdjacentText('beforeend',' | wersja 30.12');
 </script></body></html>
