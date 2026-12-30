@@ -1,0 +1,43 @@
+<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1120"><title>Terminal</title>
+<style>*{box-sizing:border-box}html,body{height:100%;margin:0}body{background:#0b1120;color:#fff;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;justify-content:center}
+main{width:100%;max-width:420px;display:flex;flex-direction:column;padding:16px;text-align:center}
+header{display:flex;justify-content:space-between;font-size:13px;color:#94a3b8}
+#screen{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px}
+#amt{font-size:54px;font-weight:700}#msg{font-size:20px}
+.ok{background:#15803d}.bad{background:#991b1b}
+button{border:0;border-radius:10px;padding:16px;font-size:20px;font-weight:600;color:#fff;background:#1e293b;width:100%}
+#keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#go{background:#2563eb}#cancel{background:#dc2626}
+[hidden]{display:none!important}video,canvas{position:fixed;width:1px;height:1px;opacity:0}</style>
+<main><header><span>Terminal płatniczy · symulacja</span><span id="net">rozłączony</span></header>
+<div id="screen"><div id="amt"></div><div id="msg">Naciśnij przycisk, aby uruchomić terminal.</div><div id="keys" hidden></div></div>
+<button id="go">Uruchom terminal</button><button id="cancel" hidden>ANULUJ</button></main>
+<video playsinline muted></video><canvas width="16" height="12"></canvas>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),v=document.querySelector('video'),g=document.querySelector('canvas').getContext('2d',{willReadFrequently:true});
+let audio,peer,conn,pay=null,step='idle',pin='',base=0,dark=0;
+function beep(sec,hz=1000,at=0){const o=audio.createOscillator(),a=audio.createGain(),t=audio.currentTime+at;o.frequency.value=hz;a.gain.value=.4;o.connect(a).connect(audio.destination);o.start(t);o.stop(t+sec)}
+function view(msg,cls){document.body.className=cls||'';$('msg').textContent=msg;$('amt').textContent=pay?pay.amt.toFixed(2).replace('.',',')+' zł':'';$('keys').hidden=step!=='pin';$('cancel').hidden=!pay}
+function idle(){pay=null;step='idle';view('Gotowy. Czekam na kasę.')}
+function connect(){if(peer)peer.destroy();conn=null;peer=new Peer();
+ peer.on('open',()=>{conn=peer.connect('kasa6123-9c83639697bbaef1',{reliable:true});
+  conn.on('open',()=>{$('net').textContent='połączony';conn.send({t:'term-hello'})});
+  conn.on('close',lost);
+  conn.on('data',d=>{if(d.t==='pay'){if(pay&&pay.id===d.id)return;pay=d;step='card';pin='';base=0;dark=0;view('Zbliż kartę')}
+   if(d.t==='result'){step='end';if(d.ok){beep(1.2);view('Płatność zrealizowana','ok')}else{[0,.35,.7].forEach(t=>beep(.2,320,t));view('Płatność odrzucona','bad')}const p=pay;$('cancel').hidden=true;setTimeout(()=>pay===p&&idle(),3000)}})});
+ peer.on('error',lost)}
+let again;function lost(){$('net').textContent='rozłączony';clearTimeout(again);again=setTimeout(connect,3000)}
+setInterval(()=>conn&&conn.open&&conn.send({t:'term-ping'}),3000);
+function done(){step='wait';view('Przetwarzanie…');conn.send({t:'term-done',id:pay.id})}
+/* karta = kamera całkiem zasłonięta przez ok. pół sekundy */
+setInterval(()=>{if(step!=='card'||v.readyState<2)return;g.drawImage(v,0,0,16,12);const d=g.getImageData(0,0,16,12).data;let l=0;for(let i=0;i<d.length;i+=4)l+=(d[i]+d[i+1]+d[i+2])/3;l/=192;
+ if(l>45){base=Math.max(base,l);dark=0;return}
+ if(!base){view('Zbliż kartę (odsłoń kamerę, jest za ciemno)');return}
+ if(l<Math.max(25,base*.3)){if(++dark<5)return;if(pay.amt>100){step='pin';beep(.15);view('Wpisz PIN')}else done()}else dark=0},100);
+$('keys').innerHTML=['1','2','3','4','5','6','7','8','9','C','0','OK'].map(k=>`<button>${k}</button>`).join('');
+$('keys').onclick=e=>{const k=e.target.textContent;if(step!=='pin'||k.length>2)return;if(k==='OK'){if(pin.length===4)done();return}pin=k==='C'?'':(pin+k).slice(0,4);view('PIN: '+'•'.repeat(pin.length))};
+$('cancel').onclick=()=>{if(conn&&conn.open)conn.send({t:'term-cancel',id:pay.id});idle()};
+$('go').onclick=async()=>{audio=new(window.AudioContext||window.webkitAudioContext)();audio.resume();
+ try{v.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}});await v.play()}catch(e){return view('Brak dostępu do kamery. Zezwól na nią i spróbuj ponownie.')}
+ navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{});$('go').hidden=true;idle();connect()};
+</script></html>
