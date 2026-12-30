@@ -582,7 +582,7 @@ const putRec=()=>{localStorage.setItem('kasaRecipes',JSON.stringify(recipes));ba
 function applyOp(m){const up=(a,k,v)=>{const o=a.find(x=>x[k]===v[k]);o?Object.assign(o,v):a.push(v)};
 if(m.t==='prod')up(products,'code',m.v);if(m.t==='delprod')products=products.filter(p=>p.code!==m.v);
 if(m.t==='client')up(customers,'card',m.v);if(m.t==='delclient')customers=customers.filter(c=>c.card!==m.v);
-if(m.t==='recipe')up(recipes,'code',m.v);if(m.t==='delrecipe')recipes=recipes.filter(r=>r.code!==m.v)}
+if(m.t==='printrx')prSend({...m.v,rx:true});if(m.t==='recipe')up(recipes,'code',m.v);if(m.t==='delrecipe')recipes=recipes.filter(r=>r.code!==m.v)}
 let kpeer;
 function connect(){const peer=kpeer=new Peer(SHOP);
 peer.on('connection',c=>{const base=c.metadata==='base';if(base)bases.push(c);
@@ -861,8 +861,16 @@ const finPr=finish;finish=function(h){
 /* drukarka przez serwer posredniczacy (MQTT) */
 (()=>{const T='paragony/'+SHOP,mq=mqtt.connect('wss://broker.hivemq.com:8884/mqtt'),
 c={open:true,send:m=>mq.publish(T+'/d',JSON.stringify(m))};
-mq.on('connect',()=>mq.subscribe(T+'/k'));
-mq.on('message',(t,p)=>{try{onPrinter(c,JSON.parse(p.toString()))}catch(e){console.error(e)}})})();
+mq.on('connect',()=>mq.subscribe([T+'/k',T+'/bk']));
+/* Baza przez ten sam serwer */
+let ack=[];try{ack=JSON.parse(localStorage.getItem('kasaBaseAck')||'[]')}catch(e){}
+const pub=m=>mq.connected&&mq.publish(T+'/bd',JSON.stringify(m)),
+base={open:true,send:m=>pub({...m,ack,products:m.products.map(({photo,...p})=>p),customers:m.customers.map(x=>({card:x.card,name:x.name}))})};
+function onBase(m){if(m.t==='ping')return pub({t:'pong'});
+ if(!bases.includes(base))bases.push(base);
+ if(m.t!=='get'){if(!ack.includes(m.n)){applyOp(m);save();ack=[...ack,m.n].slice(-200);localStorage.setItem('kasaBaseAck',JSON.stringify(ack))}}
+ putRec()}
+mq.on('message',(t,p)=>{try{const m=JSON.parse(p.toString());t===T+'/bk'?onBase(m):onPrinter(c,m)}catch(e){console.error(e)}})})();
 </script><script>
 /* zwrot po kodzie kreskowym z paragonu (P + numer) */
 (()=>{const all=()=>JSON.parse(localStorage.getItem('kasaAnonRec')||'[]'),keep=l=>localStorage.setItem('kasaAnonRec',JSON.stringify(l.slice(-1000)));
