@@ -840,12 +840,18 @@ let printer=null,printerSeen=0;
 const prQ=()=>JSON.parse(localStorage.getItem('kasaPrintQ')||'[]'),prKeep=q=>localStorage.setItem('kasaPrintQ',JSON.stringify(q.slice(-20))),
 prOk=()=>printer&&printer.open&&Date.now()-printerSeen<10000;
 function onPrinter(c,m){printer=c;printerSeen=Date.now();
+ if(m.t==='print-hello'){const q=$('qr');if(q&&q.dataset.pr){q.remove();status('Drukarka połączona.')}}
  if(m.t==='print-hello')prQ().forEach(r=>c.send({t:'print',r}));
+ if(m.t==='print-ping')c.send({t:'print-pong'});
  if(m.t==='print-ok')prKeep(prQ().filter(r=>r.id!==m.id))}
 function prSend(r){prKeep([...prQ(),r]);if(prOk())printer.send({t:'print',r});else status('Drukarka niepołączona. Paragon wydrukuje się po połączeniu.')}
 function prAsk(r){infoWin('Paragon','Czy drukować paragon?',null);const o=$('age'),a=o.querySelector('.acts');
  a.innerHTML='<button>TAK</button><button>NIE</button>';const[y,n]=a.children;
  y.onclick=()=>{o.remove();status('Nowa sprzedaż.');prSend(r)};n.onclick=()=>{o.remove();status('Nowa sprzedaż.')}}
+function prQR(){$('qr')&&$('qr').remove();showQR();const o=$('qr');o.dataset.pr=1;o.querySelectorAll('[onclick="termQR()"],[onclick="prQR()"]').forEach(b=>b.remove());
+ o.querySelector('h2').textContent='Połącz drukarkę';o.querySelector('p').textContent='Zeskanuj kod na laptopie z drukarką i otwórz link w Edge.';
+ const q=o.querySelector('#qrc');q.innerHTML='';new QRCode(q,{text:new URL('drukarka.html?k='+SHOP,location.href).href,width:240,height:240})}
+const qrP=showQR;showQR=function(){qrP();$('qr').querySelector('p').insertAdjacentHTML('afterend','<button onclick="prQR()">Kod QR dla drukarki</button> ')};
 const finPr=finish;finish=function(h){
  const cl=client,n=cl&&(cl.receipts||[]).length,sum=total(),
  items=cart.map(p=>({name:p.name,qty:p.qty,kg:!!p.kg,price:p.price,sum:(p.refund?-1:1)*line_(p)})),
