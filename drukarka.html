@@ -12,7 +12,7 @@ input{display:block;margin:6px auto;padding:8px;width:280px}button{padding:10px 
 </style>
 <div id="ui"><h3 id="st">Łączenie z kasą…</h3>
 <input id="name" placeholder="Nazwa sklepu"><input id="addr" placeholder="Adres"><input id="nip" placeholder="NIP">
-<button id="again">Drukuj ostatni ponownie</button><br><br><button id="retCash">Zwrot gotówką</button> <button id="retCard">Zwrot na kartę</button></div>
+<button id="again">Drukuj ostatni ponownie</button></div>
 <div id="paper"></div>
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -21,20 +21,17 @@ const $=id=>document.getElementById(id),esc=v=>String(v).replace(/[&<>"]/g,x=>'&
 n=v=>Number(v).toFixed(2).replace('.',','),line=(a,b,c='')=>`<div class="l ${c}"><span>${a}</span><span>${b}</span></div>`;
 ['name','addr','nip'].forEach(k=>{$(k).value=localStorage.getItem('druk_'+k)||'';$(k).oninput=()=>localStorage.setItem('druk_'+k,$(k).value)});
 const method=r=>{const p=String(r.pay||'').replace(/karta podarunkowa/gi,'');return /kart/i.test(p)?'KARTĄ':/got[óo]wk|reszt/i.test(p)?'GOTÓWKĄ':''};
-function draw(r,ret){$('paper').innerHTML=`<div class="c">${esc($('name').value||'SKLEP')}<br>${esc($('addr').value)}${$('nip').value?'<br>NIP: '+esc($('nip').value):''}</div>
-<div class="r">nr dok. ${esc(r.no)}</div><div class="c title">${ret?'PARAGON ZWROTU':'PARAGON NIEFISKALNY'}</div>${ret?'<div class="c">NIEFISKALNY</div>':''}
+function draw(r){const ret=r.ret,[day,time='']=String(r.date).split(', ');$('paper').innerHTML=`<div class="c">${esc($('name').value||'SKLEP')}<br>${esc($('addr').value)}${$('nip').value?'<br>NIP: '+esc($('nip').value):''}</div>
+${line('Data: '+esc(day),'Godz. '+esc(time.slice(0,5)))}<div class="r">nr dok. ${esc(r.no)}</div><div class="c title">${ret?'PARAGON ZWROTU':'PARAGON NIEFISKALNY'}</div>${ret?'<div class="c">NIEFISKALNY</div>':''}${r.copy?'<div class="c">KOPIA</div>':''}
 ${r.items.map(i=>`<div>${esc(i.name).toUpperCase()}</div><div class="r">${String(i.qty).replace('.',',')} ${i.kg?'KG':'SZT'} * ${n(i.price)} = ${n(i.sum)}</div>`).join('')}
 ${r.disc>0?line('RABAT','-'+n(r.disc)):''}${line(ret?'ZWROT PLN':'SUMA PLN',n(r.total),'big')}
-${ret?`<div class="c">ZWROT ${ret}</div>`:`<div class="c">ROZLICZENIE PŁATNOŚCI</div>${method(r)?`<div>ZAPŁACONO ${method(r)}</div>`:''}${r.gc?line('KARTA PODARUNKOWA',n(r.gc)):''}<div style="white-space:pre-line">${esc(r.pay||'')}</div>`}
-<div class="r">${esc(ret?new Date().toLocaleString('pl-PL'):r.date)}</div><div class="c">NUMER PARAGONU: ${esc(r.no)}<svg id="bc"></svg>${ret?'<div style="margin-top:14mm;border-top:1px solid #000">PODPIS KLIENTA</div>':'<br>Dziękujemy za zakupy!'}</div>`;
+${ret?`<div class="c">ZWROT ${ret}</div>${r.gc?line('W TYM NA KARTĘ PODAR.',n(r.gc)):''}`:`<div class="c">ROZLICZENIE PŁATNOŚCI</div>${method(r)?`<div>ZAPŁACONO ${method(r)}</div>`:''}${r.gc?line('KARTA PODARUNKOWA',n(r.gc)):''}<div style="white-space:pre-line">${esc(r.pay||'')}</div>`}
+<div class="r">${esc(day)} ${esc(time.slice(0,5))}</div><div class="c">NUMER PARAGONU: ${esc(r.no)}<svg id="bc"></svg>${ret?'<div style="margin-top:14mm;border-top:1px solid #000">PODPIS KLIENTA</div>':'<br>Dziękujemy za zakupy!'}</div>`;
 window.JsBarcode&&JsBarcode('#bc','P'+r.no,{format:'CODE128',displayValue:false,height:50,width:2,margin:8})}
 const fontsReady=()=>Promise.race([Promise.all(['500','600'].map(w=>document.fonts.load(w+' 13px "Sofia Sans Extra Condensed"','Ąż'))).catch(()=>{}),new Promise(r=>setTimeout(r,2000))]);
 let queue=[],busy=false,done=JSON.parse(localStorage.getItem('druk_done')||'[]');
-function next(){if(busy||!queue.length)return;busy=true;const r=queue.shift();localStorage.setItem('druk_last',JSON.stringify(r));draw(r);setTimeout(async()=>{await fontsReady();window.print();busy=false;setTimeout(next,500)},100)}
+function next(){if(busy||!queue.length)return;busy=true;const r=queue.shift();draw(r);setTimeout(async()=>{await fontsReady();window.print();busy=false;setTimeout(next,500)},100)}
 $('again').onclick=()=>$('paper').innerHTML&&window.print();
-const refund=how=>{const r=JSON.parse(localStorage.getItem('druk_last')||'null');if(!r)return alert('Brak paragonu do zwrotu.');if(busy)return;
-if(!confirm('Zwrot całego paragonu nr '+r.no+' ('+n(r.total)+' zł)?'))return;draw(r,how);setTimeout(async()=>{await fontsReady();window.print()},100)};
-$('retCash').onclick=()=>refund('GOTÓWKĄ');$('retCard').onclick=()=>refund('NA KARTĘ');
 const T='paragony/'+(new URLSearchParams(location.search).get('k')||'kasa6123-9c83639697bbaef1');
 let seen=0;
 const status=t=>$('st').textContent=t;
