@@ -13,7 +13,7 @@ input{display:block;margin:6px auto;padding:8px;width:280px}button{padding:10px 
 <input id="name" placeholder="Nazwa sklepu"><input id="addr" placeholder="Adres"><input id="nip" placeholder="NIP">
 <button id="again">Drukuj ostatni ponownie</button></div>
 <div id="paper"></div>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 const $=id=>document.getElementById(id),esc=v=>String(v).replace(/[&<>"]/g,x=>'&#'+x.charCodeAt(0)+';'),
 n=v=>Number(v).toFixed(2).replace('.',','),line=(a,b,c='')=>`<div class="l ${c}"><span>${a}</span><span>${b}</span></div>`;
@@ -24,25 +24,23 @@ ${r.items.map(i=>`<div>${esc(i.name)}</div>${line(String(i.qty).replace('.',',')
 ${r.disc>0?line('Rabat','-'+n(r.disc)):''}${line('SUMA PLN',n(r.total),'big')}<hr>
 ${r.gc?line('Karta podarunkowa',n(r.gc)):''}<div style="white-space:pre-line">${esc(r.pay)}</div><hr>
 <div class="c">Dziękujemy za zakupy!<br><br>Numer paragonu<div class="big">${esc(r.no)}</div></div><br>`}
-let queue=[],busy=false,done=JSON.parse(localStorage.getItem('druk_done')||'[]'),conn,peer,timer;
+let queue=[],busy=false,done=JSON.parse(localStorage.getItem('druk_done')||'[]');
 function next(){if(busy||!queue.length)return;busy=true;draw(queue.shift());setTimeout(()=>{window.print();busy=false;setTimeout(next,500)},100)}
 $('again').onclick=()=>$('paper').innerHTML&&window.print();
-let gen=0,missed=0,ponged=false;
-function retry(e){gen++;$('st').textContent='Brak połączenia z kasą ('+(e&&e.type||'zerwane')+'). Ponawiam…';clearTimeout(timer);timer=setTimeout(connect,3000)}
-/* tak samo jak terminal.html: bez limitu czasu na zestawienie połączenia */
-function connect(){const my=++gen;clearTimeout(timer);if(peer)peer.destroy();conn=null;missed=0;ponged=false;
- const bad=e=>{if(my===gen)retry(e)};
- if(!window.Peer){$('st').textContent='Nie wczytała się biblioteka połączenia. Sprawdź internet i blokowanie reklam.';return timer=setTimeout(()=>location.reload(),10000)}
- $('st').textContent='Łączenie z serwerem…';peer=new Peer();peer.on('error',bad);
- peer.on('open',()=>{if(my!==gen)return;$('st').textContent='Szukam kasy…';
-  const c=conn=peer.connect(new URLSearchParams(location.search).get('k')||'kasa6123-9c83639697bbaef1',{reliable:true});
-  c.on('open',()=>{if(my!==gen)return;$('st').textContent='Połączono. Czekam na paragony.';c.send({t:'print-hello'})});
-  c.on('close',()=>bad());
-  c.on('data',d=>{missed=0;if(d.t==='print-pong')ponged=true;if(d.t!=='print')return;c.send({t:'print-ok',id:d.r.id});if(done.includes(d.r.id))return;
-   done=[...done,d.r.id].slice(-50);localStorage.setItem('druk_done',JSON.stringify(done));queue.push(d.r);next()})})}
-setInterval(()=>{if(!conn||!conn.open)return;if(ponged&&++missed>4)return retry();conn.send({t:'print-ping'})},3000);
-addEventListener('online',connect);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(!conn||!conn.open)connect();awake()}});
+const T='paragony/'+(new URLSearchParams(location.search).get('k')||'kasa6123-9c83639697bbaef1');
+let seen=0;
+const status=t=>$('st').textContent=t;
+function connect(){
+ if(!window.mqtt){status('Nie wczytała się biblioteka połączenia. Sprawdź internet i blokowanie reklam.');return setTimeout(()=>location.reload(),10000)}
+ status('Łączenie z serwerem…');
+ const mq=mqtt.connect('wss://broker.hivemq.com:8884/mqtt'),send=m=>mq.connected&&mq.publish(T+'/k',JSON.stringify(m));
+ mq.on('connect',()=>{status('Szukam kasy…');mq.subscribe(T+'/d',()=>send({t:'print-hello'}))});
+ mq.on('close',()=>status('Brak połączenia z serwerem. Ponawiam…'));
+ mq.on('message',(t,p)=>{const m=JSON.parse(p.toString());seen=Date.now();status('Połączono. Czekam na paragony.');
+  if(m.t!=='print')return;send({t:'print-ok',id:m.r.id});if(done.includes(m.r.id))return;
+  done=[...done,m.r.id].slice(-50);localStorage.setItem('druk_done',JSON.stringify(done));queue.push(m.r);next()});
+ setInterval(()=>{send({t:'print-ping'});if(mq.connected&&Date.now()-seen>12000)status('Szukam kasy…')},3000)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){awake()}});
 const awake=()=>navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{});
 awake();connect();
 </script></html>

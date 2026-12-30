@@ -865,4 +865,10 @@ const finPr=finish;finish=function(h){
  const b=document.querySelector('#age .acts button');
  if(!b)return prAsk(r);
  const ok=b.onclick;b.onclick=e=>{ok.call(b,e);prAsk(r)}};
+</script><script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script><script>
+/* drukarka przez serwer posredniczacy (MQTT) */
+(()=>{const T='paragony/'+SHOP,mq=mqtt.connect('wss://broker.hivemq.com:8884/mqtt'),
+c={open:true,send:m=>mq.publish(T+'/d',JSON.stringify(m))};
+mq.on('connect',()=>mq.subscribe(T+'/k'));
+mq.on('message',(t,p)=>{try{onPrinter(c,JSON.parse(p.toString()))}catch(e){console.error(e)}})})();
 </script></body></html>
