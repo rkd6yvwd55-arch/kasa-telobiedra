@@ -22,20 +22,20 @@ h1{font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 const $=id=>document.getElementById(id),v=document.querySelector('video'),g=document.querySelector('canvas').getContext('2d',{willReadFrequently:true});
-let audio,peer,conn,pay=null,step='idle',pin='',base=0,dark=0;
+let again,audio,peer,conn,pay=null,step='idle',pin='',base=0,dark=0;
 function beep(sec,hz=1000,at=0){const o=audio.createOscillator(),a=audio.createGain(),t=audio.currentTime+at;o.frequency.value=hz;a.gain.value=.4;o.connect(a).connect(audio.destination);o.start(t);o.stop(t+sec)}
 function view(msg,cls){document.body.className=cls||'';$('msg').textContent=msg;$('amt').textContent=pay?pay.amt.toFixed(2).replace('.',',')+' PLN':''}
-function idle(){pay=null;step='idle';view('Gotowy. Czekam na kasę.')}
-function connect(){if(peer)peer.destroy();conn=null;peer=new Peer();
+function idle(){stopCam();pay=null;step='idle';view('Gotowy. Czekam na kasę.')}
+function connect(){if(peer)peer.destroy();conn=null;peer=new Peer();clearTimeout(again);again=setTimeout(()=>{if(!conn||!conn.open)connect()},9000);
  peer.on('open',()=>{conn=peer.connect('kasa6123-9c83639697bbaef1',{reliable:true});
-  conn.on('open',()=>{$('net').textContent='połączony';conn.send({t:'term-hello'})});
+  conn.on('open',()=>{clearTimeout(again);$('net').textContent='połączony';conn.send({t:'term-hello'})});
   conn.on('close',lost);
-  conn.on('data',d=>{if(d.t==='pay'){if(pay&&pay.id===d.id)return;pay=d;step='card';pin='';base=0;dark=0;view('Zbliż kartę')}
+  conn.on('data',d=>{if(d.t==='pay'){if(pay&&pay.id===d.id)return;pay=d;step='card';pin='';base=0;dark=0;view('Zbliż kartę');camera()}
    if(d.t==='result'){step='end';if(d.ok){beep(1.2);view('Płatność zrealizowana','ok')}else{[0,.35,.7].forEach(t=>beep(.2,320,t));view('Płatność odrzucona','bad')}const p=pay;setTimeout(()=>pay===p&&idle(),3000)}})});
  peer.on('error',lost)}
-let again;function lost(){$('net').textContent='rozłączony';clearTimeout(again);again=setTimeout(connect,3000)}
+function lost(){$('net').textContent='rozłączony';clearTimeout(again);again=setTimeout(connect,3000)}
 setInterval(()=>conn&&conn.open&&conn.send({t:'term-ping'}),3000);
-function done(){step='wait';view('Przetwarzanie…');conn.send({t:'term-done',id:pay.id})}
+function done(){step='wait';stopCam();view('Przetwarzanie…');conn.send({t:'term-done',id:pay.id})}
 /* karta = kamera całkiem zasłonięta przez ok. pół sekundy */
 setInterval(()=>{const t=v.srcObject&&v.srcObject.getVideoTracks()[0];if(!t)return;
  if(t.readyState==='ended'){v.srcObject=null;return camera()}
@@ -45,13 +45,14 @@ setInterval(()=>{const t=v.srcObject&&v.srcObject.getVideoTracks()[0];if(!t)retu
  if(step!=='card')return;base=Math.max(base,l);
  const covered=base>30&&(l<Math.max(20,base*.55)||(sd<14&&l<base*.8));
  if(!covered){dark=0;return}if(++dark<4)return;if(pay.amt>100){step='pin';beep(.15);view('Wpisz PIN')}else done()},100);
-async function camera(){try{v.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});await v.play();return true}catch(e){$('cam').textContent='kamera: błąd';view('Kamera: '+(e.name==='NotAllowedError'?'brak zgody. Zezwól w ustawieniach przeglądarki.':e.name));return false}}
+async function camera(){if(v.srcObject)return true;try{v.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});v.play().catch(()=>{});return true}catch(e){$('cam').textContent='kamera: błąd';view('Kamera: '+(e.name==='NotAllowedError'?'brak zgody. Zezwól w ustawieniach przeglądarki.':e.name));return false}}
 $('keys').innerHTML=['1','2','3','4','5','6','7','8','9'].map(k=>`<button>${k}</button>`).join('')+'<button id="cancel" aria-label="Anuluj">✕</button><button>0</button><button id="okb" aria-label="Zatwierdź">✓</button>';
 $('keys').onclick=e=>{const b=e.target.closest('button');if(!b||!pay)return;
  if(b.id==='cancel'){if(step!=='card'&&step!=='pin')return;if(conn&&conn.open)conn.send({t:'term-cancel',id:pay.id});[0,.9,1.8].forEach(t=>beep(.6,600,t));step='end';view('Płatność anulowana','bad');const p=pay;setTimeout(()=>pay===p&&idle(),3000);return}
  if(step!=='pin')return;if(b.id==='okb'){if(pin.length===4)done();return}pin=(pin+b.textContent).slice(0,4);view('PIN: '+'•'.repeat(pin.length))};
 setInterval(()=>$('clock').textContent=new Date().toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'}),1000);
 $('go').onclick=async()=>{audio=new(window.AudioContext||window.webkitAudioContext)();audio.resume();
- if(!await camera())return;
- navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{});$('go').hidden=true;idle();connect()};
+ navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{});$('go').hidden=true;idle();connect();
+ if(await camera()){stopCam();if(pay&&step==='card')camera()}};
+function stopCam(){v.srcObject&&v.srcObject.getTracks().forEach(t=>t.stop());v.srcObject=null;$('cam').textContent='kamera: czeka'}
 </script></html>
