@@ -91,4 +91,23 @@ lists=()=>{if(tab===2){if(!shownCfg&&st.cfg)settings();return}lists0();
 $('lists').querySelectorAll('.del[data-t=delprod]').forEach(d=>{const b=document.createElement('button');b.className='del';b.textContent='Edytuj';d.before(b,' ');b.onclick=()=>{const p=st.products.find(x=>x.code===d.dataset.k);for(const [i,k] of [['pc','code'],['pn','name'],['pp','price'],['pb','barcode']])$(i).value=p[k]??'';$('cat').value=p.cat||'Inne';$('pd').value=p.deal||'';for(const [i,k] of [['ad','adult'],['gf','gift'],['rf','ref']])$(i).checked=!!p[k];photo='';$('pn').focus();scrollTo(0,0)}})};
 addP=()=>{const code=val('pc'),name=val('pn'),price=+val('pp'),b=val('pb');if(!code||!name||!val('pp')||price<0)return alert('Podaj PLU, nazwę i cenę.');if(b&&(b===(st.cfg||{}).bookCode||st.products.some(p=>p.code!==code&&p.barcode===b)))return alert('Ten kod kreskowy jest już zajęty.');if(st.products.some(p=>p.code===code)&&!confirm('Zapisać zmiany w produkcie o PLU '+code+'?'))return;const v={code,name,price,barcode:b,cat:val('cat'),deal:val('pd'),adult:$('ad').checked,gift:$('gf').checked,ref:$('rf').checked};if(photo)v.photo=photo;op('prod',v);$('fp').reset();photo='';$('pc').focus()};
 onScan=v=>{if($('app').hidden)return 'Zaloguj się w bazie.';const f=document.activeElement,i=tab===2?(f&&f.id==='sl'?f:$('sb')):$('pb');if(!i)return 'Brak pola na kod.';i.value=v;return 'Wpisano kod: '+v};
-</script></html>
+</script><style>#prt{display:none}
+@media print{@page{margin:0}body.printing>*:not(#prt){display:none!important}body.printing{background:#fff!important;margin:0;padding:0}
+body.printing #prt{display:block;width:72mm;margin:0 auto;padding:3mm 0;color:#000;font:14px Arial,sans-serif}
+#prt h3{margin:0;padding:4px 0;font-size:18px;text-align:center;text-transform:uppercase;border-top:3px solid #000;border-bottom:3px solid #000;break-after:avoid}
+#prt section{margin-bottom:10mm}
+#prt .p{display:flex;justify-content:space-between;gap:6px;padding:6px 0;border-bottom:1px dashed #000;break-inside:avoid}
+#prt .p b{white-space:nowrap}}</style>
+<script>
+function printProducts(){if(!st.products.length)return alert('Brak produktów do wydrukowania.');
+const order=['Owoce','Warzywa','Pieczywo'],cat=p=>p.cat||'Inne',rank=c=>c==='Inne'?99:order.includes(c)?order.indexOf(c):50;
+const num=p=>p.code&&p.code!==p.barcode?p.code:p.barcode||p.code||'';
+let box=$('prt');if(!box){box=document.createElement('div');box.id='prt';document.body.append(box)}
+box.innerHTML=[...new Set(st.products.map(cat))].sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b,'pl')).map(c=>`<section><h3>${esc(c)}</h3>${st.products.filter(p=>cat(p)===c).sort((a,b)=>String(a.name).localeCompare(String(b.name),'pl')).map(p=>`<div class="p"><span>${esc(p.name)}</span><b>${esc(num(p))}</b></div>`).join('')}</section>`).join('');
+document.body.classList.add('printing');window.print()}
+addEventListener('afterprint',()=>document.body.classList.remove('printing'));
+const listsPrint=lists;lists=()=>{listsPrint();let b=$('printBtn');if(!b){b=document.createElement('button');b.id='printBtn';b.type='button';b.className='wide';b.textContent='Drukuj listę produktów';b.onclick=printProducts;$('lists').after(b)}b.hidden=tab!==0};
+const formPrint=form;form=()=>{formPrint();if($('printBtn'))$('printBtn').hidden=tab!==0};
+$('find').oninput=lists;
+</script>
+</html>
