@@ -670,7 +670,7 @@ for(const t of ['touchstart','touchend','mousedown','keydown'])document.addEvent
 const editBook=edit;edit=function(){editBook();$('dialog').lastElementChild.insertAdjacentHTML('beforeend',`<section><h3>Książeczka na naklejki (maskotka)</h3><label>Kod kreskowy książeczki</label><input id="bkc" value="${esc(BOOK_CODE)}"><label>Ile naklejek do uzbierania</label><input id="bkn" type="number" min="1" value="${GIFT_ST}"><button class="green" onclick="saveBook()">Zapisz książeczkę</button><p id="bkm" role="status"></p></section>`)};
 function saveBook(){const c=$('bkc').value.trim(),n=Math.floor(+$('bkn').value);if(c.length<4||n<1||products.some(p=>p.barcode===c||p.code===c)){$('bkm').textContent='Błędny kod lub liczba (kod nie może należeć do produktu).';return}applyOp({t:'set',v:{bookCode:c,giftSt:n}});putRec();$('bkm').textContent='Zapisano.'}
 const scanBookField=onPhone;onPhone=c=>{const f=shown('bkc');if(f){f.value=c;return 'Wpisano kod książeczki: '+c}return scanBookField(c)};
-document.querySelector('#cash header span').insertAdjacentText('beforeend',' | wersja 30.12h');
+document.querySelector('#cash header span').insertAdjacentText('beforeend',' | wersja 30.12i');
 </script><script>
 /* Paragony na karcie klienta i zwroty z paragonu */
 const r2=v=>Math.round(v*100+1e-6)/100,digits=v=>String(v||'').replace(/\D/g,'').slice(-9);
@@ -964,8 +964,24 @@ function mergeOk(){const list=merge.map(gcFind).filter(g=>g&&!g.blocked);if(list
  const move=r=>{if(r.gc&&gone.includes(r.gc.code))r.gc.code=main.code};
  customers.forEach(c=>(c.receipts||[]).forEach(move));save();
  const anon=JSON.parse(localStorage.getItem('kasaAnonRec')||'[]');anon.forEach(move);localStorage.setItem('kasaAnonRec',JSON.stringify(anon));
- gone.forEach(gcDrop);merge=[];putRec();
+ gone.forEach(gcDrop);merge=[];putRec();gcPrintCards([main]);
  open(`<h2>Karty połączone</h2><p>${esc(main.code)}</p><p class="final">${money(main.balance)}</p>`+gcBtn('closeModal()','OK','green'))}
 const menuMerge=payMenu;payMenu=function(){menuMerge();if($('modal').classList.contains('show'))$('dialog').insertAdjacentHTML('beforeend',gcBtn('mergeStart()','POŁĄCZ KARTY PODARUNKOWE','dark'))};
 const manageMerge=gcManage;gcManage=function(code,ask){manageMerge(code,ask);const g=gcFind(code);if(g&&!ask&&!g.blocked)$('dialog').insertAdjacentHTML('beforeend',gcBtn(`mergeStart('${g.code}')`,'POŁĄCZ Z INNĄ KARTĄ','dark'))};
+</script><script>
+/* wydruk samych kart i rozdzielanie salda */
+function gcPrintCards(list){prSend({id:Date.now(),giftOnly:true,cards:list.map(g=>({code:g.code,balance:g.balance}))})}
+function splitWin(code,msg){const g=code&&gcFind(code);
+ open(`<h2>Rozdziel kartę</h2><label>Kod karty</label><input id="gcc" inputmode="numeric" value="${esc(code||'')}">${g?`<p class="final">${money(g.balance)}</p>`:''}`+gcBtn("startScan(v=>{splitWin(v)})",'SKANUJ','dark')+`<label>Na ile kart (2–20)</label><input id="gcn" type="number" min="2" max="20" value="2">`+gcBtn('splitOk()','ROZDZIEL I DRUKUJ','green')+gcBtn('closeModal()','WRÓĆ','dark')+`<p id="gce">${esc(msg||'')}</p>`)}
+function splitOk(){const code=$('gcc').value.trim(),n=+$('gcn').value,g=gcFind(code),err=t=>$('gce').textContent=t;
+ if(!g)return err('Nie ma takiej karty.');if(g.blocked)return err('Karta jest zablokowana.');
+ if(gcUse&&gcUse.code===g.code)return err('Ta karta płaci w tej sprzedaży.');
+ if(!Number.isInteger(n)||n<2||n>20)return err('Wpisz liczbę od 2 do 20.');
+ const cents=Math.round(g.balance*100);if(cents<n)return err('Za mało środków na tyle kart.');
+ const base=Math.floor(cents/n),rest=cents%n,list=[g];
+ for(let i=1;i<n;i++){const k={code:newCode(),tel:g.tel||'',balance:0};gcards.push(k);list.push(k)}
+ list.forEach((k,i)=>k.balance=(base+(i<rest?1:0))/100);gcSave();putRec();gcPrintCards(list);
+ open(`<h2>Karta rozdzielona</h2>${list.map(k=>`<p>${esc(k.code)}: <b>${money(k.balance)}</b></p>`).join('')}`+gcBtn('closeModal()','OK','green'))}
+const menuSplit=payMenu;payMenu=function(){menuSplit();if($('modal').classList.contains('show'))$('dialog').insertAdjacentHTML('beforeend',gcBtn('splitWin()','ROZDZIEL KARTĘ PODARUNKOWĄ','dark'))};
+const manageSplit=gcManage;gcManage=function(code,ask){manageSplit(code,ask);const g=gcFind(code);if(g&&!ask&&!g.blocked)$('dialog').insertAdjacentHTML('beforeend',gcBtn(`splitWin('${g.code}')`,'ROZDZIEL NA KILKA KART','dark'))};
 </script></body></html>

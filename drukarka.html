@@ -27,7 +27,8 @@ function drawRx(r){const code=(t,v)=>`<div class="c rx"><div class="title">${t}<
 $('paper').innerHTML=`${code('NUMER RECEPTY',r.no)}${code('KOD DOSTĘPU',r.pin)}`;bars()}
 const bars=()=>window.JsBarcode&&document.querySelectorAll('.gcbc').forEach(e=>JsBarcode(e,e.dataset.code,{format:'CODE128',displayValue:false,height:50,width:2,margin:8}));
 function drawList(r){$('paper').innerHTML=r.list.map(s=>`<div class="sec"><div class="c title head">${esc(s.cat).toUpperCase()}</div>${s.items.map(i=>line(esc(i.name),esc(i.num),'prod')).join('')}</div>`).join('')}
-function draw(r){if(r.list)return drawList(r);if(r.rx)return drawRx(r);const ret=r.ret,[day,time='']=String(r.date).split(', ');$('paper').innerHTML=`<div class="c">${esc($('name').value||'SKLEP')}<br>${esc($('addr').value)}${$('nip').value?'<br>NIP: '+esc($('nip').value):''}</div>
+function drawCards(r){$('paper').innerHTML=r.cards.map(c=>`<div class="c gcard rx"><div class="title">KARTA PODARUNKOWA</div><div class="big">SALDO: ${n(c.balance)} PLN</div><svg class="gcbc" data-code="${esc(c.code)}"></svg><div>${esc(c.code)}</div></div>`).join('');bars()}
+function draw(r){if(r.giftOnly)return drawCards(r);if(r.list)return drawList(r);if(r.rx)return drawRx(r);const ret=r.ret,[day,time='']=String(r.date).split(', ');$('paper').innerHTML=`<div class="c">${esc($('name').value||'SKLEP')}<br>${esc($('addr').value)}${$('nip').value?'<br>NIP: '+esc($('nip').value):''}</div>
 ${line('Data: '+esc(day),'Godz. '+esc(time.slice(0,5)))}<div class="r">nr dok. ${esc(r.no)}</div><div class="c title">${ret?'PARAGON ZWROTU':'PARAGON NIEFISKALNY'}</div>${ret?'<div class="c">NIEFISKALNY</div>':''}${r.copy?'<div class="c">KOPIA</div>':''}
 ${r.items.map(i=>`<div>${esc(i.name).toUpperCase()}</div><div class="r">${String(i.qty).replace('.',',')} ${i.kg?'KG':'SZT'} * ${n(i.price)} = ${n(i.sum)}</div>`).join('')}
 ${r.disc>0?line('RABAT','-'+n(r.disc)):''}${line(ret?'ZWROT PLN':'SUMA PLN',n(r.total),'big')}
