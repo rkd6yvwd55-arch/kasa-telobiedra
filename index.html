@@ -583,7 +583,8 @@ function applyOp(m){const up=(a,k,v)=>{const o=a.find(x=>x[k]===v[k]);o?Object.a
 if(m.t==='prod')up(products,'code',m.v);if(m.t==='delprod')products=products.filter(p=>p.code!==m.v);
 if(m.t==='client')up(customers,'card',m.v);if(m.t==='delclient')customers=customers.filter(c=>c.card!==m.v);
 if(m.t==='recipe')up(recipes,'code',m.v);if(m.t==='delrecipe')recipes=recipes.filter(r=>r.code!==m.v)}
-function connect(){const peer=new Peer(SHOP);
+let kpeer;
+function connect(){const peer=kpeer=new Peer(SHOP);
 peer.on('connection',c=>{const base=c.metadata==='base';if(base)bases.push(c);
 c.on('open',()=>{if(!base){const q=document.getElementById('qr');if(q)q.remove();status('Telefon połączony.')}});
 c.on('data',m=>{if(String(m.t).startsWith('term-')){onTerm(c,m);return}if(m.t==='gift'){c.send(giftFor(m.v));return}if(m.t==='receipts'){c.send(receiptsFor(m.v));return}if(m.t==='code'){c.send({t:'ok',text:onPhone(String(m.v))})}else{if(m.t!=='get'){applyOp(m);save()}putRec()}});
@@ -822,9 +823,15 @@ function printAnswer(){const d=printDone;printDone=null;const w=$('age');w&&w.re
 function termWin(text){infoWin('Płatność kartą',text,null);const o=$('age');o.dataset.term=1;return o.querySelector('.acts')}
 function askPrint(done){printDone=done;termWin('Czy drukować potwierdzenie?').innerHTML='<button onclick="printAnswer()">TAK</button><button onclick="printAnswer()">NIE</button>'}
 function termEnd(){clearInterval(tpay.timer);tpay=null;const w=document.querySelector('#age[data-term]');w&&w.remove()}
-function termAsk(amt,done){if(!termOk())return infoWin('Terminal','Terminal niepołączony<small>Otwórz terminal.html i naciśnij Uruchom terminal.</small>',()=>{});
+function termAsk(amt,done){if(!termOk())return termQR();
  tpay={id:Date.now(),amt,done,timer:setInterval(()=>{if(!termOk()){termEnd();status('Utracono połączenie z terminalem.')}},2000)};
  closeModal();termWin('Czekam na realizację płatności....').remove();term.send({t:'pay',id:tpay.id,amt})}
+function termQR(){$('qr')&&$('qr').remove();showQR();const o=$('qr');o.querySelector('[onclick="termQR()"]').remove();o.querySelector('h2').textContent='Połącz terminal';o.querySelector('p').textContent='Zeskanuj aparatem, naciśnij Uruchom terminal, a potem na kasie jeszcze raz Karta.';
+ const q=o.querySelector('#qrc');q.innerHTML='';new QRCode(q,{text:new URL('terminal.html?k='+SHOP,location.href).href,width:240,height:240})}
+const qrT=showQR;showQR=function(){qrT();const o=$('qr'),p=o.querySelector('p');p.insertAdjacentHTML('afterend','<button onclick="termQR()">Kod QR dla terminala</button> ')};
+/* kasa sama odnawia połączenie */
+const wake=()=>{if(!kpeer||kpeer.destroyed){try{connect()}catch(e){}}else if(kpeer.disconnected)kpeer.reconnect()};
+setInterval(wake,10000);addEventListener('online',wake);document.addEventListener('visibilitychange',()=>!document.hidden&&wake());
 const payT=payment;payment=function(type){const due=r2(total()-paid);if(tpay)return;if(type!=='card'||!cart.length||due<=0||stickerCount()>stickerMax())return payT(type);termAsk(due,()=>payT('card'))};
 const splitT=splitPay;splitPay=function(){const{c,k}=split;if(tpay)return;if(!(c>0&&k>0)||stickerCount()>stickerMax())return splitT();closeModal();termAsk(k/100,()=>splitT())};
 const phoneT=onPhone;onPhone=function(c){if(tpay)return 'Trwa płatność kartą.';return phoneT.apply(this,arguments)};

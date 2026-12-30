@@ -27,13 +27,13 @@ function beep(sec,hz=1000,at=0){const o=audio.createOscillator(),a=audio.createG
 function view(msg,cls){document.body.className=cls||'';$('msg').textContent=msg;$('amt').textContent=pay?pay.amt.toFixed(2).replace('.',',')+' PLN':''}
 function idle(){stopCam();pay=null;step='idle';view('Gotowy. Czekam na kasę.')}
 function connect(){if(peer)peer.destroy();conn=null;peer=new Peer();clearTimeout(again);again=setTimeout(()=>{if(!conn||!conn.open)connect()},9000);
- peer.on('open',()=>{conn=peer.connect('kasa6123-9c83639697bbaef1',{reliable:true});
+ peer.on('open',()=>{conn=peer.connect(new URLSearchParams(location.search).get('k')||'kasa6123-9c83639697bbaef1',{reliable:true});
   conn.on('open',()=>{clearTimeout(again);$('net').textContent='połączony';conn.send({t:'term-hello'})});
   conn.on('close',lost);
   conn.on('data',d=>{if(d.t==='pay'){if(pay&&pay.id===d.id)return;pay=d;step='card';pin='';base=0;dark=0;view('Zbliż kartę');camera()}
    if(d.t==='result'){step='end';if(d.ok){beep(1.2);view('Płatność zrealizowana','ok')}else{[0,.35,.7].forEach(t=>beep(.2,320,t));view('Płatność odrzucona','bad')}const p=pay;setTimeout(()=>pay===p&&idle(),3000)}})});
  peer.on('error',lost)}
-function lost(){$('net').textContent='rozłączony';clearTimeout(again);again=setTimeout(connect,3000)}
+function lost(e){$('net').textContent='rozłączony'+(e&&e.type?': '+e.type:'');clearTimeout(again);again=setTimeout(connect,3000)}
 setInterval(()=>conn&&conn.open&&conn.send({t:'term-ping'}),3000);
 function done(){step='wait';stopCam();view('Przetwarzanie…');conn.send({t:'term-done',id:pay.id})}
 /* karta = kamera całkiem zasłonięta przez ok. pół sekundy */
