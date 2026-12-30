@@ -25,4 +25,8 @@ if(cap.zoom){const z=document.createElement('input');z.type='range';z.min=cap.zo
 const d=new BarcodeDetectionAPI.BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128','code_39','itf','qr_code']}),cv=document.createElement('canvas');let n=0;
 for(;;){try{let src=v;if(n++%2&&v.videoWidth){const w=v.videoWidth*.6|0,h=v.videoHeight*.5|0;cv.width=w;cv.height=h;cv.getContext('2d').drawImage(v,(v.videoWidth-w)/2,(v.videoHeight-h)/2,w,h,0,0,w,h);src=cv}
 const r=await d.detect(src);if(r.length){const x=r[0].rawValue,now=Date.now();if(x!==last||now-seen>1500)send(x);last=x;seen=now}}catch(e){}await new Promise(f=>setTimeout(f,60))}}catch(e){m.textContent='Zezwól na aparat (strona musi być na https).'}})();
+</script><script>
+let left=false;
+document.addEventListener('visibilitychange',()=>{if(document.hidden){left=true;const x=document.getElementById('v').srcObject;if(x)x.getTracks().forEach(t=>t.stop());try{peer.destroy()}catch(e){}}else if(left)location.reload()});
+addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 </script>
