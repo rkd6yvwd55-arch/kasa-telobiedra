@@ -590,7 +590,7 @@ c.on('open',()=>{if(!base){const q=document.getElementById('qr');if(q)q.remove()
 c.on('data',m=>{if(String(m.t).startsWith('term-')){onTerm(c,m);return}if(m.t==='gift'){c.send(giftFor(m.v));return}if(m.t==='receipts'){c.send(receiptsFor(m.v));return}if(m.t==='code'){c.send({t:'ok',text:onPhone(String(m.v))})}else{if(m.t!=='get'){applyOp(m);save()}putRec()}});
 c.on('close',()=>bases=bases.filter(x=>x!==c))});
 peer.on('disconnected',()=>setTimeout(()=>!peer.destroyed&&peer.reconnect(),2000));
-peer.on('error',e=>{if(e.type==='unavailable-id'){status('Kasa jest otwarta w innym oknie. Zamknij je.');peer.destroy();setTimeout(connect,8000)}})}
+peer.on('error',e=>{if(e.type==='unavailable-id'){status('Kasa jest otwarta w innym oknie. Zamknij je.');peer.destroy()}})}
 const shown=id=>{const e=document.getElementById(id);return e&&e.offsetParent!==null?e:null};
 function onPhone(c){
 if(document.getElementById('rx')){rxCode(c);return 'Recepta: '+c}
