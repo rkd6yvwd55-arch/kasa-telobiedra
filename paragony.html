@@ -1,6 +1,6 @@
 <!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Moje paragony</title>
 <style>*{box-sizing:border-box}body{margin:0;padding:12px;background:#06152d;color:#eef6ff;font:16px Arial}main{max-width:460px;margin:auto}.box{background:#0d2b56;border:2px solid #80a9d2;border-radius:10px;padding:14px;margin-bottom:10px}input,button{width:100%;padding:12px;border-radius:5px;font-size:20px}input{border:1px solid #91afd0;text-align:center}button{margin-top:8px;background:#168d32;color:#fff;border:1px solid #8aadd4;font-weight:bold}.i{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #41658c}</style>
-<main><div class="box"><h2>Moje paragony</h2><input id="t" type="tel" placeholder="Numer telefonu"><button id="go">Pokaż paragony</button><p id="m"></p></div><div id="l"></div></main>
+<main><div class="box"><h2>Moje paragony</h2><input id="t" type="tel" placeholder="Numer telefonu (bez +48)"><button id="go">Pokaż paragony</button><p id="m"></p></div><div id="l"></div></main>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 const $=id=>document.getElementById(id),esc=v=>String(v).replace(/[&<>"]/g,x=>'&#'+x.charCodeAt(0)+';'),zl=v=>v.toFixed(2).replace('.',',')+' zł';

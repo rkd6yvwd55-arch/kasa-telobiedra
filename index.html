@@ -679,7 +679,7 @@ const finSave=finish;finish=function(h){
  finSave(h);putRec()};
 /* edycja z bazy nie może nadpisać paragonów */
 const opRec=applyOp;applyOp=m=>{if(m.t==='client'&&m.v)delete m.v.receipts;opRec(m)};
-function receiptsFor(tel){const t=digits(tel),list=t.length===9?customers.filter(c=>digits(c.phone)===t):[];return {t:'receipts',found:!!list.length,list:list.flatMap(c=>c.receipts||[])}}
+function receiptsFor(tel){const t=digits(tel),list=t.length===9?customers.filter(c=>digits(c.phone)===t||digits(c.card)===t):[];return {t:'receipts',found:!!list.length,list:list.flatMap(c=>c.receipts||[])}}
 const listRef=editLists;editLists=function(){listRef();const el=$('clist');if(!el)return;[...el.querySelectorAll('.rec')].forEach((row,i)=>{const c=customers[i],n=document.createElement('input');n.placeholder='Numer telefonu';n.inputMode='tel';n.value=c.phone||'';n.style.maxWidth='170px';n.onchange=()=>{c.phone=n.value.trim();save();putRec()};row.querySelector('.acts').before(n)})};
 
 const amount=b=>r2(r2(b.it.sum*(b.it.returned+b.n)/b.it.qty)-r2(b.it.sum*b.it.returned/b.it.qty));
@@ -712,4 +712,48 @@ retEnd=function(how){if(!unlocked())return retDraw('Najpierw odblokuj wszystkie 
  const sum=money(recSum());back.forEach(b=>b.it.returned=r2(b.it.returned+b.n));save();putRec();retClear('');
  infoWin('Zwrot',how==='na kartę'?`Zwrot w przetwarzaniu<small>Kwota: ${sum}</small>`:`Wydaj klientowi: <b>${sum}</b>`,()=>retDraw(''))};
 const showRef=retShow;retShow=function(on){showRef(on);if(on)retClear('')};
-</script><style>#cash #ret h1{background:#f0f0f0;color:inherit;margin:0}</style></body></html>
+</script><style>#cash #ret h1{background:#f0f0f0;color:inherit;margin:0}</style><script>
+/* Szukaj po nazwie: kategorie, klawiatura i kafelki; dolne zakładki zostają */
+const FCATS=['Owoce','Jabłka','Gruszki','Cytrusy','Egzotyczne','Warzywa','Pieczywo','Inne'];
+let fShift=false,fAlt=false,fTitle='',fList=[],fPage=0;
+searchName=function(){fShift=fAlt=false;const keys=[...'1234567890*',['⌫','Backspace','grid-column:span 2'],...'qwertyuiopęó',['C','Czyść','grid-row:span 2'],...'asdfghjkląśł',...'zxcvbnmżźćń',['',''],['E','Enter','grid-row:span 2'],['S','Shift'],['A','AltGr'],...',.;:',[' ','Spacja','grid-column:span 3'],'-','+',['','']];
+ open(`<div id="find"><div class="fh"><b>Sprzedaż</b><span>Szukanie produktów</span><button id="fback" onclick="searchName()">← Powrót</button></div><div id="fmain"><div class="fcats">${FCATS.map((c,i)=>`<button onclick="fCat(${i})">${c.toUpperCase()}</button>`).join('')}</div><input id="q" inputmode="none" autocomplete="off" onkeydown="if(event.key==='Enter')fSearch()"><div class="fkeys">${keys.map(k=>{const [v,t,st]=Array.isArray(k)?k:[k,k,''];return `<button type="button" data-k="${v}" style="${st||''}" onclick="fKey(this.dataset.k)">${t}</button>`}).join('')}</div></div><div id="results" style="display:none"></div></div>`,true);$('q').focus()};
+function fKey(k){const e=$('q');if(!k)return;if(k==='E')return fSearch();if(k==='A'){fAlt=!fAlt;return}if(k==='S'){fShift=!fShift;document.querySelectorAll('.fkeys button').forEach(b=>{if(b.dataset.k.length===1&&/\p{L}/u.test(b.dataset.k))b.textContent=fShift?b.dataset.k.toUpperCase():b.dataset.k});return}
+ if(fAlt){k={a:'ą',c:'ć',e:'ę',l:'ł',n:'ń',o:'ó',s:'ś',z:'ż',x:'ź'}[k]||k;fAlt=false}
+ e.value=k==='C'?'':k==='⌫'?e.value.slice(0,-1):e.value+(fShift?k.toUpperCase():k)}
+searchResults=function(){};
+const fNorm=v=>String(v).toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function fSearch(){const q=$('q').value.trim(),words=fNorm(q).split(/[\s,;]+/).filter(Boolean);if(!words.length)return;
+ fShow(`Znalezione kody: [${q}]`,products.filter(p=>{const t=fNorm(p.name+' '+p.code+' '+(p.cat||'Inne'));return words.every(w=>t.includes(w))}))}
+function fCat(i){const c=FCATS[i];fShow(c,products.filter(p=>(c==='Owoce'?['Owoce','Jabłka','Gruszki','Cytrusy']:[c]).includes(p.cat||'Inne')))}
+function fShow(title,list){fTitle=title;fList=list;fPage=0;$('fmain').style.display='none';$('results').style.display='flex';fDraw()}
+function fDraw(){const n=18,pages=Math.max(1,Math.ceil(fList.length/n));$('results').innerHTML=`<h3>${esc(fTitle)}</h3><div class="fpages">${Array.from({length:pages},(_,i)=>`<button class="${i===fPage?'on':''}" onclick="fPage=${i};fDraw()">Strona ${i+1}</button>`).join('')}</div><div class="ftiles">${fList.slice(fPage*n,(fPage+1)*n).map(p=>`<button onclick="fPick('${p.code}')"><i>${p.photo?pic(p,56):esc(p.img||'🛒')}</i><span>${esc(p.code)}<br>${esc(p.name)}</span></button>`).join('')||'<p>Brak produktów.</p>'}</div>`}
+function fPick(code){nav('kasa');addFound(code)}
+</script><style>
+body:has(#modal.show #find) #bar{z-index:1600!important}
+#modal:has(#find){align-items:flex-start!important;padding:0!important}
+#modal #dialog:has(#find){width:100%!important;max-width:none!important;height:calc(100dvh - 52px - env(safe-area-inset-bottom,0px))!important;max-height:calc(100dvh - 52px - env(safe-area-inset-bottom,0px))!important;padding:0!important;border:0!important;overflow:hidden!important;display:flex;flex-direction:column}
+#find,#fmain{flex:1;min-height:0;display:flex;flex-direction:column}
+#find{background:linear-gradient(#f4f8fc,#c9d6e4);color:#111}
+.fh{display:flex;align-items:center;gap:16px;padding:6px 12px;background:#3b3b3b;color:#fff;font-size:18px}.fh span{flex:1;font-size:13px}
+#modal #find .fh button{width:auto;margin:0;padding:4px 12px}
+#fmain{padding:8px max(8px,calc((100% - 1150px)/2));gap:8px}
+.fcats{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,1fr);gap:3px;flex:1;min-height:0}
+#modal #find .fcats button{background:#3b3b3b!important;color:#fff!important;margin:0;padding:1px;font-size:clamp(9px,1.3vw,13px);min-height:0;min-width:0;overflow:hidden}
+#find #q{width:100%;font-size:22px;padding:6px;margin:0}
+.fkeys{display:grid;grid-template-columns:repeat(13,1fr);grid-template-rows:repeat(5,1fr);gap:3px;flex:3.2;min-height:0}
+#modal #find .fkeys button{margin:0;padding:0;min-width:0;min-height:0;font-size:clamp(16px,3.8vh,32px);background:#e9eef3!important;color:#111!important;border:1px solid #fff!important;outline:1px solid #9aa8b6!important;border-radius:0!important}
+#find #results{flex:1;min-height:0;flex-direction:column;overflow:auto;padding:12px;max-height:none}
+#results h3{color:#c0392b;font-weight:400;margin:0 0 8px}
+#modal #find .fpages button{width:auto;margin:0 4px 8px 0;padding:8px 20px}
+#modal #find .fpages button.on{background:#fff}
+.ftiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px;align-content:start}
+#modal #find .ftiles button{display:flex;align-items:center;gap:8px;margin:0;padding:6px;height:76px;background:#f4f7fa}
+.ftiles i{width:70px;font-size:40px;font-style:normal}.ftiles span{flex:1;font-size:14px;overflow:hidden}
+</style><style>
+#modal #dialog:has(#find)>#find{flex:1 1 0!important;height:100%!important;min-height:0}
+#modal #dialog #find #fmain{flex:1 1 0;justify-content:flex-end;padding:8px}
+#modal #dialog #find .fcats{flex:0 0 18%}
+#modal #dialog #find .fkeys{flex:1 1 0;min-height:0}
+#modal #dialog #find #q{flex:none;height:48px;background:#fff!important;color:#111;border:1px solid #9aa8b6;border-radius:0}
+</style></body></html>
