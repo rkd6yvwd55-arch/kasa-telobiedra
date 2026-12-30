@@ -1,0 +1,41 @@
+<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Drukarka paragonów</title>
+<style>
+body{margin:0;padding:16px;background:#e5e7eb;font:15px sans-serif;text-align:center}
+input{display:block;margin:6px auto;padding:8px;width:280px}button{padding:10px 16px}
+#paper{width:72mm;margin:16px auto;padding:3mm;background:#fff;color:#000;text-align:left;font:12px/1.35 "Courier New",monospace;font-weight:600}
+#paper:empty{display:none}.c{text-align:center}hr{border:0;border-top:1px dashed #000}
+.l{display:flex;justify-content:space-between;gap:6px}.l span:last-child{white-space:nowrap}
+.big{font-size:17px;font-weight:700}
+@page{margin:0}
+@media print{body{background:#fff;padding:0}#ui{display:none}#paper{margin:0}}
+</style>
+<div id="ui"><h3 id="st">Łączenie z kasą…</h3>
+<input id="name" placeholder="Nazwa sklepu"><input id="addr" placeholder="Adres"><input id="nip" placeholder="NIP">
+<button id="again">Drukuj ostatni ponownie</button></div>
+<div id="paper"></div>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),esc=v=>String(v).replace(/[&<>"]/g,x=>'&#'+x.charCodeAt(0)+';'),
+n=v=>Number(v).toFixed(2).replace('.',','),line=(a,b,c='')=>`<div class="l ${c}"><span>${a}</span><span>${b}</span></div>`;
+['name','addr','nip'].forEach(k=>{$(k).value=localStorage.getItem('druk_'+k)||'';$(k).oninput=()=>localStorage.setItem('druk_'+k,$(k).value)});
+function draw(r){$('paper').innerHTML=`<div class="c"><div class="big">${esc($('name').value||'SKLEP')}</div>${esc($('addr').value)}${$('nip').value?'<br>NIP '+esc($('nip').value):''}</div>
+${line(esc(r.date),'nr '+esc(r.no))}<div class="c big">PARAGON NIEFISKALNY</div><hr>
+${r.items.map(i=>`<div>${esc(i.name)}</div>${line(String(i.qty).replace('.',',')+(i.kg?' kg':' szt')+' x '+n(i.price),n(i.sum))}`).join('')}<hr>
+${r.disc>0?line('Rabat','-'+n(r.disc)):''}${line('SUMA PLN',n(r.total),'big')}<hr>
+${r.gc?line('Karta podarunkowa',n(r.gc)):''}<div style="white-space:pre-line">${esc(r.pay)}</div><hr>
+<div class="c">Dziękujemy za zakupy!<br><br>Numer paragonu<div class="big">${esc(r.no)}</div></div><br>`}
+let queue=[],busy=false,done=JSON.parse(localStorage.getItem('druk_done')||'[]'),conn,peer,timer;
+function next(){if(busy||!queue.length)return;busy=true;draw(queue.shift());setTimeout(()=>{window.print();busy=false;setTimeout(next,500)},100)}
+$('again').onclick=()=>$('paper').innerHTML&&window.print();
+function retry(){$('st').textContent='Brak połączenia z kasą. Ponawiam…';clearTimeout(timer);timer=setTimeout(connect,3000)}
+function connect(){clearTimeout(timer);if(peer)peer.destroy();peer=new Peer();
+ peer.on('error',retry);
+ peer.on('open',()=>{const c=conn=peer.connect('kasa6123-9c83639697bbaef1',{reliable:true,metadata:'printer'});
+  c.on('open',()=>{clearTimeout(timer);$('st').textContent='Połączono. Czekam na paragony.';c.send({t:'print-hello'})});
+  c.on('close',retry);
+  c.on('data',d=>{if(d.t!=='print')return;c.send({t:'print-ok',id:d.r.id});if(done.includes(d.r.id))return;
+   done=[...done,d.r.id].slice(-50);localStorage.setItem('druk_done',JSON.stringify(done));queue.push(d.r);next()})});
+ timer=setTimeout(retry,8000)}
+setInterval(()=>conn&&conn.open&&conn.send({t:'print-ping'}),3000);
+connect();
+</script></html>

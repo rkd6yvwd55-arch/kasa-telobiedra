@@ -586,8 +586,8 @@ if(m.t==='recipe')up(recipes,'code',m.v);if(m.t==='delrecipe')recipes=recipes.fi
 let kpeer;
 function connect(){const peer=kpeer=new Peer(SHOP);
 peer.on('connection',c=>{const base=c.metadata==='base';if(base)bases.push(c);
-c.on('open',()=>{if(!base){const q=document.getElementById('qr');if(q)q.remove();status('Telefon połączony.')}});
-c.on('data',m=>{if(String(m.t).startsWith('term-')){onTerm(c,m);return}if(m.t==='gift'){c.send(giftFor(m.v));return}if(m.t==='receipts'){c.send(receiptsFor(m.v));return}if(m.t==='code'){c.send({t:'ok',text:onPhone(String(m.v))})}else{if(m.t!=='get'){applyOp(m);save()}putRec()}});
+c.on('open',()=>{if(!base&&c.metadata!=='printer'){const q=document.getElementById('qr');if(q)q.remove();status('Telefon połączony.')}});
+c.on('data',m=>{if(String(m.t).startsWith('term-')){onTerm(c,m);return}if(String(m.t).startsWith('print-')){onPrinter(c,m);return}if(m.t==='gift'){c.send(giftFor(m.v));return}if(m.t==='receipts'){c.send(receiptsFor(m.v));return}if(m.t==='code'){c.send({t:'ok',text:onPhone(String(m.v))})}else{if(m.t!=='get'){applyOp(m);save()}putRec()}});
 c.on('close',()=>bases=bases.filter(x=>x!==c))});
 peer.on('disconnected',()=>setTimeout(()=>!peer.destroyed&&peer.reconnect(),2000));
 peer.on('error',e=>{if(e.type==='unavailable-id'){status('Kasa jest otwarta w innym oknie. Zamknij je.');peer.destroy();setTimeout(connect,8000)}})}
@@ -834,4 +834,29 @@ const wake=()=>{if(!kpeer||kpeer.destroyed){try{connect()}catch(e){}}else if(kpe
 const payT=payment;payment=function(type){const due=r2(total()-paid);if(tpay)return;if(type!=='card'||!cart.length||due<=0||stickerCount()>stickerMax())return payT(type);termAsk(due,()=>payT('card'))};
 const splitT=splitPay;splitPay=function(){const{c,k}=split;if(tpay)return;if(!(c>0&&k>0)||stickerCount()>stickerMax())return splitT();closeModal();termAsk(k/100,()=>splitT())};
 const phoneT=onPhone;onPhone=function(c){if(tpay)return 'Trwa płatność kartą.';return phoneT.apply(this,arguments)};
+</script><script>
+/* Drukowanie paragonów na laptopie (drukarka.html) */
+let printer=null,printerSeen=0;
+const prQ=()=>JSON.parse(localStorage.getItem('kasaPrintQ')||'[]'),prKeep=q=>localStorage.setItem('kasaPrintQ',JSON.stringify(q.slice(-20))),
+prOk=()=>printer&&printer.open&&Date.now()-printerSeen<10000;
+function onPrinter(c,m){printer=c;printerSeen=Date.now();
+ if(m.t==='print-hello')prQ().forEach(r=>c.send({t:'print',r}));
+ if(m.t==='print-ok')prKeep(prQ().filter(r=>r.id!==m.id))}
+function prSend(r){prKeep([...prQ(),r]);if(prOk())printer.send({t:'print',r});else status('Drukarka niepołączona. Paragon wydrukuje się po połączeniu.')}
+function prAsk(r){infoWin('Paragon','Czy drukować paragon?',null);const o=$('age'),a=o.querySelector('.acts');
+ a.innerHTML='<button>TAK</button><button>NIE</button>';const[y,n]=a.children;
+ y.onclick=()=>{o.remove();status('Nowa sprzedaż.');prSend(r)};n.onclick=()=>{o.remove();status('Nowa sprzedaż.')}}
+const finPr=finish;finish=function(h){
+ const cl=client,n=cl&&(cl.receipts||[]).length,sum=total(),
+ items=cart.map(p=>({name:p.name,qty:p.qty,kg:!!p.kg,price:p.price,sum:(p.refund?-1:1)*line_(p)})),
+ disc_=Math.round((raw()-sum)*100)/100,gc=gcUse?gcUse.amt:0,
+ pay=h.replace(/<br\s*\/?>/g,'\n').replace(/<[^>]*>/g,'').trim();
+ finPr(h);
+ if(!items.length)return;
+ let no=cl&&(cl.receipts||[]).length>n?cl.receipts[n].no:'';
+ if(!no){no=String((+localStorage.getItem('kasaRecNo')||1000)+1);localStorage.setItem('kasaRecNo',no)}
+ const r={id:Date.now(),no,date:new Date().toLocaleString('pl-PL'),items,total:sum,disc:disc_,gc,pay};
+ const b=document.querySelector('#age .acts button');
+ if(!b)return prAsk(r);
+ const ok=b.onclick;b.onclick=e=>{ok.call(b,e);prAsk(r)}};
 </script></body></html>
