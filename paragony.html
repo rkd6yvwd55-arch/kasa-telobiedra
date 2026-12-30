@@ -24,12 +24,32 @@ function show(d){$('m').textContent=!d.found?'Nie znaleziono takiego numeru.':d.
 $('l').innerHTML=d.list.slice().reverse().map(r=>`<div class="box"><div class="head"><b>Paragon ${esc(r.no)}</b><small>${esc(r.date)}</small></div>${r.items.map(i=>`<div class="i"><span>${esc(i.name)}<br><small>Ilość: ${String(i.qty).replace('.',',')}${i.returned?' · zwrócono '+String(i.returned).replace('.',','):''}</small></span><span>${zl(i.sum)}</span></div>`).join('')}<div class="sum"><span>Suma</span><span>${zl(r.total)}</span></div></div>`).join('')}
 let gift=false;
 function tab(g){gift=g;$('h').textContent=g?'Karta podarunkowa':'Moje paragony';$('m').textContent='';$('l').innerHTML='';$('tg').className=g?'on':'';$('tp').className=g?'':'on'}
-$('tp').onclick=()=>tab(false);$('tg').onclick=()=>tab(true);tab(false);
+const saved=()=>{try{return JSON.parse(localStorage.getItem('karty'))}catch(e){return null}},keep=(tel,list)=>{try{localStorage.setItem('karty',JSON.stringify({tel,list}))}catch(e){}};
+$('tp').onclick=()=>tab(false);$('tg').onclick=()=>{tab(true);openSaved()};tab(false);
 function cards(d){$('m').textContent=d.list.length?'':'Brak kart dla tego numeru.';
 $('l').innerHTML=(d.list||[]).map(c=>`<div class="box gift"><div class="head"><small>Saldo karty</small><b>${zl(c.balance)}</b></div><svg id="b${esc(c.code)}"></svg><div class="code">${esc(c.code)}</div><small>Pokaż kod przy kasie</small></div>`).join('');
 (d.list||[]).forEach(c=>window.JsBarcode&&JsBarcode('#b'+c.code,c.code,{format:'CODE128',displayValue:false,height:90}))}
-const fail=()=>$('m').textContent='Brak połączenia z kasą. Sprawdź, czy kasa jest włączona, i spróbuj ponownie.';
-$('go').onclick=()=>{$('m').textContent='Łączenie…';$('l').innerHTML='';const ask=()=>conn.send({t:gift?'gift':'receipts',v:$('t').value});
-if(conn&&conn.open)return ask();if(peer)peer.destroy();peer=new Peer();peer.on('error',fail);
-peer.on('open',()=>{conn=peer.connect('kasa6123-9c83639697bbaef1',{reliable:true});conn.on('open',ask);conn.on('data',d=>{if(d.t==='receipts'&&!gift)show(d);if(d.t==='gift'&&gift)cards(d)})})};
+let want=null,busy=false,timer,tries=0;
+const key=()=>'k_'+(gift?'g':'p')+$('t').value.replace(/\D/g,'').slice(-9),render=d=>gift?cards(d):show(d);
+function start(){busy=true;clearTimeout(timer);if(peer)peer.destroy();conn=null;peer=new Peer();
+ peer.on('error',retry);
+ peer.on('open',()=>{const c=peer.connect('kasa6123-9c83639697bbaef1',{reliable:true});
+  c.on('open',()=>{clearTimeout(timer);busy=false;tries=0;conn=c;if(want)send()});
+  c.on('close',()=>{conn=null;busy=false});
+  c.on('data',d=>{if(!want||d.t!==want.t)return;const k=want.k;want=null;clearTimeout(timer);render(d);if(d.t==='gift'&&d.list.length)keep(k.slice(3),d.list);
+   try{localStorage.setItem(k,JSON.stringify({time:new Date().toLocaleString('pl-PL'),d}))}catch(e){}})});
+ timer=setTimeout(retry,6000)}
+function retry(){clearTimeout(timer);busy=false;conn=null;if(++tries<4)return start();tries=0;
+ $('m').textContent='Brak połączenia z kasą. Sprawdź, czy kasa jest włączona, i naciśnij Pokaż ponownie.'}
+function send(){conn.send({t:want.t,v:want.v});clearTimeout(timer);timer=setTimeout(()=>{if(want)retry()},6000)}
+$('go').onclick=()=>{const v=$('t').value;want={t:gift?'gift':'receipts',v,k:key()};tries=0;$('l').innerHTML='';
+ let old;try{old=JSON.parse(localStorage.getItem(want.k))}catch(e){}
+ if(old){render(old.d);$('m').textContent='Zapisane '+old.time+'. Odświeżam…'}else $('m').textContent='Łączenie z kasą…';
+ if(conn&&conn.open)send();else if(!busy)start()};
+function openSaved(){const s=saved();if(!s)return;tab(true);$('t').value=s.tel;cards({list:s.list});$('m').textContent='Karta zapisana w tym telefonie. Saldo odświeży się po połączeniu z kasą.';
+ want={t:'gift',v:s.tel,k:'k_g'+s.tel};if(conn&&conn.open)send()}
+function fromLink(){const h=new URLSearchParams(location.hash.slice(1));if(!h.get('g'))return;
+ keep(h.get('t'),h.get('g').split(',').map(x=>{const [code,b]=x.split(':');return {code:code.replace(/\D/g,''),balance:+b||0}}));history.replaceState(null,'',location.pathname)}
+fromLink();openSaved();start();
+addEventListener('hashchange',()=>{fromLink();openSaved()});
 </script></html>
