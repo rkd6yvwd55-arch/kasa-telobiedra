@@ -871,4 +871,20 @@ const finPr=finish;finish=function(h){
 c={open:true,send:m=>mq.publish(T+'/d',JSON.stringify(m))};
 mq.on('connect',()=>mq.subscribe(T+'/k'));
 mq.on('message',(t,p)=>{try{onPrinter(c,JSON.parse(p.toString()))}catch(e){console.error(e)}})})();
+</script><script>
+/* zwrot po kodzie kreskowym z paragonu (P + numer) */
+(()=>{const all=()=>JSON.parse(localStorage.getItem('kasaAnonRec')||'[]'),keep=l=>localStorage.setItem('kasaAnonRec',JSON.stringify(l.slice(-1000)));
+const fin=finish;finish=function(h){const cl=client,k=raw()>0?total()/raw():1,use=gcUse&&{code:gcUse.code,left:gcUse.amt},sum=total(),
+ items=cart.filter(p=>!p.refund).map(p=>({code:p.code,name:p.name,qty:p.qty,kg:!!p.kg,sum:r2(line_(p)*k),returned:0}));
+ fin(h);
+ if(cl||!items.length)return;
+ keep([...all(),{no:localStorage.getItem('kasaRecNo'),date:new Date().toLocaleString('pl-PL'),total:sum,items,gc:use||undefined}])};
+const add=retAdd;retAdd=function(code){const m=/^P(\d+)$/i.exec(String(code).trim());if(!m)return add(code);
+ if(back.length)return retDraw('Paragon już wczytany. ESC anuluje.');
+ const no=m[1];let c=customers.find(c=>(c.receipts||[]).some(r=>r.no===no));
+ if(!c){const a=all().find(r=>r.no===no);if(a)c={name:'Bez karty klienta',card:'',anon:true,receipts:[a]}}
+ if(!c)return retDraw('Nie znaleziono paragonu '+no+'.');
+ recClient=c;rec=c.receipts.find(r=>r.no===no);rCard=c.card;rNo=no;rbuf='';pickQ=rec.items.map(()=>0);retDraw('Wczytano paragon '+no+'.');pickDraw()};
+const end=retEnd;retEnd=function(how){const c=recClient,r=rec;end(how);if(c&&c.anon)keep(all().map(x=>x.no===r.no?r:x))};
+})();
 </script></body></html>
