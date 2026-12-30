@@ -670,7 +670,7 @@ for(const t of ['touchstart','touchend','mousedown','keydown'])document.addEvent
 const editBook=edit;edit=function(){editBook();$('dialog').lastElementChild.insertAdjacentHTML('beforeend',`<section><h3>Książeczka na naklejki (maskotka)</h3><label>Kod kreskowy książeczki</label><input id="bkc" value="${esc(BOOK_CODE)}"><label>Ile naklejek do uzbierania</label><input id="bkn" type="number" min="1" value="${GIFT_ST}"><button class="green" onclick="saveBook()">Zapisz książeczkę</button><p id="bkm" role="status"></p></section>`)};
 function saveBook(){const c=$('bkc').value.trim(),n=Math.floor(+$('bkn').value);if(c.length<4||n<1||products.some(p=>p.barcode===c||p.code===c)){$('bkm').textContent='Błędny kod lub liczba (kod nie może należeć do produktu).';return}applyOp({t:'set',v:{bookCode:c,giftSt:n}});putRec();$('bkm').textContent='Zapisano.'}
 const scanBookField=onPhone;onPhone=c=>{const f=shown('bkc');if(f){f.value=c;return 'Wpisano kod książeczki: '+c}return scanBookField(c)};
-document.querySelector('#cash header span').insertAdjacentText('beforeend',' | wersja 30.12i');
+document.querySelector('#cash header span').insertAdjacentText('beforeend',' | wersja 30.12j');
 </script><script>
 /* Paragony na karcie klienta i zwroty z paragonu */
 const r2=v=>Math.round(v*100+1e-6)/100,digits=v=>String(v||'').replace(/\D/g,'').slice(-9);
@@ -894,7 +894,9 @@ const end=retEnd;retEnd=function(how){const c=recClient,r=rec;end(how);if(c&&c.a
 /* historia paragonów, ponowny wydruk i wydruk zwrotu */
 const rpAll=()=>{try{return JSON.parse(localStorage.getItem('kasaPrintHist')||'[]')}catch(e){return []}};
 const askPr=prAsk;prAsk=function(r){try{localStorage.setItem('kasaPrintHist',JSON.stringify([...rpAll(),r].slice(-300)))}catch(e){}askPr(r)};
-function rpFind(no){const h=rpAll().reverse().find(r=>r.no===no);if(h)return h;
+const retAll=()=>{try{return JSON.parse(localStorage.getItem('kasaRetHist')||'[]')}catch(e){return []}};
+const retCode=()=>{let c;do{c='9'+String(crypto.getRandomValues(new Uint32Array(1))[0]%1e7).padStart(7,'0')}while(retAll().some(r=>r.code===c));return c};
+function rpFind(no){const z=retAll().find(r=>r.code===no);if(z)return z;const h=rpAll().reverse().find(r=>r.no===no);if(h)return h;
  let a=[];try{a=JSON.parse(localStorage.getItem('kasaAnonRec')||'[]')}catch(e){}
  const r=[...customers.flatMap(c=>c.receipts||[]),...a].find(r=>r.no===no);
  return r&&{no,date:r.date,total:r.total,disc:0,gc:r.gc?r.gc.left:0,pay:'',items:r.items.map(i=>({name:i.name,qty:i.qty,kg:i.kg,price:r2(i.sum/i.qty),sum:i.sum}))}}
@@ -916,7 +918,8 @@ const rpRet=retEnd;retEnd=function(how){if(!unlocked())return rpRet(how);
  const no=rec.no,total=recSum(),g=rec.gc&&gcFind(rec.gc.code),gc=g?Math.min(total,rec.gc.left):0,
  items=back.map(b=>({name:b.it.name,qty:b.n,kg:b.it.kg,price:r2(amount(b)/b.n),sum:amount(b)}));
  rpRet(how);
- const r={id:Date.now(),no,date:new Date().toLocaleString('pl-PL'),items,total,disc:0,gc,ret:how==='gotówką'?'GOTÓWKĄ':'NA KARTĘ PODAR.',cards:gc>0?[{code:g.code,balance:g.balance}]:[]};
+ const r={id:Date.now(),no,code:retCode(),date:new Date().toLocaleString('pl-PL'),items,total,disc:0,gc,ret:how==='gotówką'?'GOTÓWKĄ':'NA KARTĘ PODAR.',cards:gc>0?[{code:g.code,balance:g.balance}]:[]};
+ try{localStorage.setItem('kasaRetHist',JSON.stringify([...retAll(),r].slice(-500)))}catch(e){}
  prSend(r);
  const x=document.querySelector('#age .acts button');if(!x)return retCopy(r);
  const ok=x.onclick;x.onclick=e=>{ok.call(x,e);retCopy(r)}};

@@ -33,8 +33,8 @@ ${line('Data: '+esc(day),'Godz. '+esc(time.slice(0,5)))}<div class="r">nr dok. $
 ${r.items.map(i=>`<div>${esc(i.name).toUpperCase()}</div><div class="r">${String(i.qty).replace('.',',')} ${i.kg?'KG':'SZT'} * ${n(i.price)} = ${n(i.sum)}</div>`).join('')}
 ${r.disc>0?line('RABAT','-'+n(r.disc)):''}${line(ret?'ZWROT PLN':'SUMA PLN',n(r.total),'big')}
 ${ret?`<div class="c">ZWROT ${ret}</div>${r.gc?line('W TYM NA KARTĘ PODAR.',n(r.gc)):''}`:`<div class="c">ROZLICZENIE PŁATNOŚCI</div>${method(r)?`<div>ZAPŁACONO ${method(r)}</div>`:''}${r.gc?line('KARTA PODARUNKOWA',n(r.gc)):''}<div style="white-space:pre-line">${esc(r.pay||'')}</div>`}
-<div class="r">${esc(day)} ${esc(time.slice(0,5))}</div><div class="c">NUMER PARAGONU: ${esc(r.no)}<svg id="bc"></svg>${ret?'<div style="margin-top:14mm;border-top:1px solid #000">PODPIS KLIENTA</div>':'<br>Dziękujemy za zakupy!'}</div>${(r.cards||[]).map(c=>`<div class="c gcard"><div class="title">KARTA PODARUNKOWA</div><div class="big">SALDO: ${n(c.balance)} PLN</div><svg class="gcbc" data-code="${esc(c.code)}"></svg><div>${esc(c.code)}</div></div>`).join('')}`;
-window.JsBarcode&&JsBarcode('#bc','P'+r.no,{format:'CODE128',displayValue:false,height:50,width:2,margin:8});
+<div class="r">${esc(day)} ${esc(time.slice(0,5))}</div><div class="c">NUMER PARAGONU: ${esc(r.no)}${r.code?'<br>KOD ZWROTU: '+esc(r.code):''}<svg id="bc"></svg>${ret?'<div style="margin-top:14mm;border-top:1px solid #000">PODPIS KLIENTA</div>':'<br>Dziękujemy za zakupy!'}</div>${(r.cards||[]).map(c=>`<div class="c gcard"><div class="title">KARTA PODARUNKOWA</div><div class="big">SALDO: ${n(c.balance)} PLN</div><svg class="gcbc" data-code="${esc(c.code)}"></svg><div>${esc(c.code)}</div></div>`).join('')}`;
+window.JsBarcode&&JsBarcode('#bc','P'+(r.code||r.no),{format:'CODE128',displayValue:false,height:50,width:2,margin:8});
 bars()}
 const fontsReady=()=>Promise.race([Promise.all(['500','600'].map(w=>document.fonts.load(w+' 13px "Sofia Sans Extra Condensed"','Ąż'))).catch(()=>{}),new Promise(r=>setTimeout(r,2000))]);
 let queue=[],busy=false,done=JSON.parse(localStorage.getItem('druk_done')||'[]');
