@@ -670,7 +670,7 @@ for(const t of ['touchstart','touchend','mousedown','keydown'])document.addEvent
 const editBook=edit;edit=function(){editBook();$('dialog').lastElementChild.insertAdjacentHTML('beforeend',`<section><h3>Książeczka na naklejki (maskotka)</h3><label>Kod kreskowy książeczki</label><input id="bkc" value="${esc(BOOK_CODE)}"><label>Ile naklejek do uzbierania</label><input id="bkn" type="number" min="1" value="${GIFT_ST}"><button class="green" onclick="saveBook()">Zapisz książeczkę</button><p id="bkm" role="status"></p></section>`)};
 function saveBook(){const c=$('bkc').value.trim(),n=Math.floor(+$('bkn').value);if(c.length<4||n<1||products.some(p=>p.barcode===c||p.code===c)){$('bkm').textContent='Błędny kod lub liczba (kod nie może należeć do produktu).';return}applyOp({t:'set',v:{bookCode:c,giftSt:n}});putRec();$('bkm').textContent='Zapisano.'}
 const scanBookField=onPhone;onPhone=c=>{const f=shown('bkc');if(f){f.value=c;return 'Wpisano kod książeczki: '+c}return scanBookField(c)};
-document.querySelector('#cash header span').insertAdjacentText('beforeend',' | wersja 30.12f');
+document.querySelector('#cash header span').insertAdjacentText('beforeend',' | wersja 30.12g');
 </script><script>
 /* Paragony na karcie klienta i zwroty z paragonu */
 const r2=v=>Math.round(v*100+1e-6)/100,digits=v=>String(v||'').replace(/\D/g,'').slice(-9);
@@ -906,7 +906,7 @@ function rpOpen(no,msg){rpNo=no;const b=(f,t,c)=>`<button class="big-btn ${c}" o
 function rpKey(k){rpOpen(k==='C'?'':k==='⌫'?rpNo.slice(0,-1):(rpNo+k).slice(0,10))}
 function rpScan(){startScan(c=>{stopScan();rpOpen(rpCode(c))})}
 function rpPrint(){const r=rpFind(rpNo);if(!r)return rpOpen(rpNo,'Nie znaleziono paragonu o tym numerze.');
- closeModal();prSend({...r,id:Date.now(),copy:true,cards:(r.cards||[]).map(c=>({code:c.code,balance:(gcFind(c.code)||c).balance}))});if(prOk())status('Drukuję paragon nr '+r.no+'.')}
+ closeModal();prSend({...r,id:Date.now(),copy:true,cards:(r.cards||[]).filter(c=>gcFind(c.code)).map(c=>({code:c.code,balance:gcFind(c.code).balance}))});if(prOk())status('Drukuję paragon nr '+r.no+'.')}
 /* skan paragonu (P + numer) na ekranie sprzedaży */
 const rpPhone=onPhone;onPhone=function(c){const free=!$('ret').offsetParent&&!$('age')&&!tpay&&$('cash').style.display!=='none';
  if(free&&/^P\d+$/i.test(c)&&(!$('modal').classList.contains('show')||$('rpm'))){rpOpen(rpCode(c));beep(.15);return 'Zeskanowano paragon.'}return rpPhone.apply(this,arguments)};
