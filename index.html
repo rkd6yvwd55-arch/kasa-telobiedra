@@ -586,7 +586,7 @@ if(m.t==='recipe')up(recipes,'code',m.v);if(m.t==='delrecipe')recipes=recipes.fi
 function connect(){const peer=new Peer(SHOP);
 peer.on('connection',c=>{const base=c.metadata==='base';if(base)bases.push(c);
 c.on('open',()=>{if(!base){const q=document.getElementById('qr');if(q)q.remove();status('Telefon połączony.')}});
-c.on('data',m=>{if(m.t==='receipts'){c.send(receiptsFor(m.v));return}if(m.t==='code'){c.send({t:'ok',text:onPhone(String(m.v))})}else{if(m.t!=='get'){applyOp(m);save()}putRec()}});
+c.on('data',m=>{if(m.t==='gift'){c.send(giftFor(m.v));return}if(m.t==='receipts'){c.send(receiptsFor(m.v));return}if(m.t==='code'){c.send({t:'ok',text:onPhone(String(m.v))})}else{if(m.t!=='get'){applyOp(m);save()}putRec()}});
 c.on('close',()=>bases=bases.filter(x=>x!==c))});
 peer.on('disconnected',()=>setTimeout(()=>!peer.destroyed&&peer.reconnect(),2000));
 peer.on('error',e=>{if(e.type==='unavailable-id'){status('Kasa jest otwarta w innym oknie. Zamknij je.');peer.destroy();setTimeout(connect,8000)}})}
@@ -756,4 +756,42 @@ body:has(#modal.show #find) #bar{z-index:1600!important}
 #modal #dialog #find .fcats{flex:0 0 18%}
 #modal #dialog #find .fkeys{flex:1 1 0;min-height:0}
 #modal #dialog #find #q{flex:none;height:48px;background:#fff!important;color:#111;border:1px solid #9aa8b6;border-radius:0}
-</style></body></html>
+</style><script>
+/* Karty podarunkowe */
+let gcards=JSON.parse(localStorage.getItem('kasaGift')||'[]'),gcUse=null,gf={tel:''},gcWait=[];
+const gcSave=()=>localStorage.setItem('kasaGift',JSON.stringify(gcards)),gcFind=c=>gcards.find(x=>x.code===String(c).trim());
+const gcBtn=(f,t,c)=>`<button class="big-btn ${c}" onclick="${f}">${t}</button>`;
+const menuGc=payMenu;payMenu=function(){const sell=gcBtn('gcSell()','SPRZEDAJ KARTĘ PODARUNKOWĄ','dark');
+ if(!cart.length)return open('<h2>Płatność</h2>'+sell+gcBtn('closeModal()','WRÓĆ','dark'));
+ menuGc();$('dialog').insertAdjacentHTML('beforeend',gcBtn('gcPayWin()','PŁAĆ KARTĄ PODARUNKOWĄ','green')+sell)};
+let gca='';
+function gcSell(){gca='';gcAmt()}
+function gcAmt(){open(`<h2>Sprzedaż karty podarunkowej</h2><p class="final">${gca||'0'} zł</p><div class="nums">${['7','8','9','4','5','6','1','2','3',',','0','⌫'].map(k=>`<button class="key" onclick="gcAk('${k}')">${k}</button>`).join('')}</div>${gcBtn("gcAk('C')",'C – USUŃ KWOTĘ','dark')}${gcBtn("gcAdd(gca.replace(',','.'))",'ZATWIERDŹ','green')}${gcBtn('closeModal()','WRÓĆ','dark')}`)}
+function gcAk(k){const v=k==='C'?'':k==='⌫'?gca.slice(0,-1):gca+k;if(/^\d{0,4}(,\d{0,2})?$/.test(v))gca=v;gcAmt()}
+function gcAdd(v){v=r2(+v);if(!(v>0&&v<=2000))return;cart.push({code:'KARTA',name:'Karta podarunkowa',price:v,qty:1,kg:false,gift:true});selected=cart.length-1;closeModal();render()}
+function gcPayWin(){if(gcUse)return status('Karta podarunkowa już użyta w tej sprzedaży.');open('<h2>Płatność kartą podarunkową</h2><label>Kod karty</label><input id="gcc" inputmode="numeric">'+gcBtn("startScan(v=>{$('gcc').value=v})",'SKANUJ','dark')+gcBtn('gcPay()','ZAPŁAĆ','green')+gcBtn('closeModal()','WRÓĆ','dark')+'<p id="gce"></p>')}
+function gcPay(){const g=gcFind($('gcc').value),err=t=>$('gce').textContent=t;if(!g)return err('Nie ma takiej karty.');
+ if(cart.some(p=>p.gift))return err('Karty podarunkowej nie można kupić inną kartą.');
+ const due=r2(total()-paid),use=Math.min(due,g.balance);if(!(use>0))return err('Brak środków na karcie.');
+ gcUse={code:g.code,amt:use};paid=r2(paid+use);closeModal();render();
+ if(use>=due)return finish(`<p class="final">Opłacono kartą podarunkową<br>Na karcie zostało: ${money(r2(g.balance-use))}</p>`);
+ infoWin('Karta podarunkowa',`Pobrane: ${money(use)}<br>Do dopłaty: <b>${money(r2(due-use))}</b>`,()=>{})}
+const resetGc=reset;reset=function(){gcUse=null;resetGc()};
+const finGc=finish;finish=function(h){const sold=cart.filter(p=>p.gift).map(p=>line_(p)),use=gcUse,cl=client,n=cl&&(cl.receipts||[]).length;
+ if(use){const g=gcFind(use.code);g.balance=r2(g.balance-use.amt);gcSave()}
+ cart=cart.filter(p=>!p.gift);gcUse=null;finGc(h);
+ if(use&&cl&&(cl.receipts||[]).length>n){cl.receipts[n].gc={code:use.code,left:use.amt};save();putRec()}
+ if(sold.length){gcWait.push(...sold);gcPhone()}};
+/* po płatności: telefon z +48 */
+function gcPhone(){gf={tel:''};gcDraw()}
+function gcDraw(msg){open(`<h2>Karta podarunkowa ${money(gcWait[0])}</h2><p>Numer telefonu (z +48)</p><p class="final">${esc(gf.tel)||'&nbsp;'}</p><div class="nums">${['1','2','3','4','5','6','7','8','9','+','0','⌫'].map(k=>`<button class="key" onclick="gcKey('${k}')">${k}</button>`).join('')}</div>${gcBtn('gcMake()','ZATWIERDŹ','green')}<p>${msg||''}</p>`,false,true)}
+function gcKey(k){gf.tel=(k==='⌫'?gf.tel.slice(0,-1):gf.tel+k).slice(0,12);gcDraw()}
+function gcMake(){if(!/^\+48\d{9}$/.test(gf.tel))return gcDraw('Wpisz numer z +48 i 9 cyfr.');
+ let code;do{code='99'+String(crypto.getRandomValues(new Uint32Array(1))[0]).padStart(10,'0')}while(gcFind(code));
+ gcards.push({code,tel:gf.tel,balance:gcWait.shift()});gcSave();closeModal();if(gcWait.length)return gcPhone();infoWin('Karta podarunkowa',`Karta aktywna.<br>Kod: <b>${code}</b>`,()=>{})}
+function giftFor(tel){const t=digits(tel);return {t:'gift',list:t.length===9?gcards.filter(g=>digits(g.tel)===t).map(g=>({code:g.code,balance:g.balance})):[]}}
+const phoneGc=onPhone;onPhone=function(c){if($('gcc')&&$('modal').classList.contains('show')){$('gcc').value=c;return 'Wpisano kod karty.'}return phoneGc.apply(this,arguments)};
+/* zwrot towaru opłaconego kartą wraca na kartę */
+const retGc=retEnd;retEnd=function(how){const r=rec,sum=unlocked()?recSum():0,g=r&&r.gc&&gcFind(r.gc.code),back=g?Math.min(sum,r.gc.left):0;retGc(how);
+ if(back>0){g.balance=r2(g.balance+back);r.gc.left=r2(r.gc.left-back);gcSave();save();$('age')&&$('age').remove();infoWin('Zwrot',`Na kartę podarunkową: <b>${money(back)}</b>${sum>back?`<br>${how==='na kartę'?'Na kartę płatniczą':'Gotówką'}: <b>${money(r2(sum-back))}</b>`:''}`,()=>retDraw(''))}};
+</script></body></html>
