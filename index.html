@@ -759,7 +759,7 @@ body:has(#modal.show #find) #bar{z-index:1600!important}
 #modal #dialog #find #q{flex:none;height:48px;background:#fff!important;color:#111;border:1px solid #9aa8b6;border-radius:0}
 </style><script>
 /* Karty podarunkowe */
-let gcards=JSON.parse(localStorage.getItem('kasaGift')||'[]'),gcUse=null,gf={tel:''},gcWait=[];
+let gcards=JSON.parse(localStorage.getItem('kasaGift')||'[]'),gcUse=null,gcPrint=[];
 const gcSave=()=>localStorage.setItem('kasaGift',JSON.stringify(gcards)),gcFind=c=>gcards.find(x=>x.code===String(c).trim());
 const gcBtn=(f,t,c)=>`<button class="big-btn ${c}" onclick="${f}">${t}</button>`;
 const menuGc=payMenu;payMenu=function(){const sell=gcBtn('gcSell()','SPRZEDAJ KARTĘ PODARUNKOWĄ','dark');
@@ -770,36 +770,28 @@ let gcTop=null;
 function gcSell(){gcTop=null;gca='';gcAmt()}
 function gcAmt(){open(`<h2>${gcTop?'Doładowanie karty':'Sprzedaż karty podarunkowej'}</h2><p class="final">${gca||'0'} zł</p><div class="nums">${['7','8','9','4','5','6','1','2','3',',','0','⌫'].map(k=>`<button class="key" onclick="gcAk('${k}')">${k}</button>`).join('')}</div>${gcBtn("gcAk('C')",'C – USUŃ KWOTĘ','dark')}${gcBtn("gcAdd(gca.replace(',','.'))",'ZATWIERDŹ','green')}${gcBtn('closeModal()','WRÓĆ','dark')}`)}
 function gcAk(k){const v=k==='C'?'':k==='⌫'?gca.slice(0,-1):gca+k;if(/^\d{0,4}(,\d{0,2})?$/.test(v))gca=v;gcAmt()}
-function gcAdd(v){v=r2(+v);if(!(v>0&&v<=2000))return;cart.push({code:'KARTA',name:gcTop?'Doładowanie karty …'+gcTop.slice(-4):'Karta podarunkowa',top:gcTop,price:v,qty:1,kg:false,gift:true});selected=cart.length-1;closeModal();render()}
+function gcAdd(v){v=r2(+v);if(!(v>0&&v<=2000))return;cart.push({code:'KARTA',name:gcTop?'Doładowanie karty …'+gcTop.slice(-4):'Karta podarunkowa',top:gcTop,price:v,qty:1,kg:false,gcard:true});selected=cart.length-1;closeModal();render()}
 function gcPayWin(){if(gcUse)return status('Karta podarunkowa już użyta w tej sprzedaży.');open('<h2>Płatność kartą podarunkową</h2><label>Kod karty</label><input id="gcc" inputmode="numeric">'+gcBtn("startScan(v=>{$('gcc').value=v})",'SKANUJ','dark')+gcBtn('gcPay()','ZAPŁAĆ','green')+gcBtn('closeModal()','WRÓĆ','dark')+'<p id="gce"></p>')}
 function gcPay(){const g=gcFind($('gcc').value),err=t=>$('gce').textContent=t;if(!g)return err('Nie ma takiej karty.');if(g.blocked)return err('Karta jest zablokowana.');
- if(cart.some(p=>p.gift))return err('Karty podarunkowej nie można kupić inną kartą.');
+ if(cart.some(p=>p.gcard))return err('Karty podarunkowej nie można kupić inną kartą.');
  const due=r2(total()-paid),use=Math.min(due,g.balance);if(!(use>0))return err('Brak środków na karcie.');
  gcUse={code:g.code,amt:use};paid=r2(paid+use);closeModal();render();
  if(use>=due)return finish(`<p class="final">Opłacono kartą podarunkową<br>Na karcie zostało: ${money(r2(g.balance-use))}</p>`);
  infoWin('Karta podarunkowa',`Pobrane: ${money(use)}<br>Do dopłaty: <b>${money(r2(due-use))}</b>`,()=>{})}
 const resetGc=reset;reset=function(){gcUse=null;resetGc()};
-const finGc=finish;finish=function(h){const sold=cart.filter(p=>p.gift&&!p.top).map(p=>line_(p)),tops=cart.filter(p=>p.top).map(p=>({code:p.top,v:line_(p)})),use=gcUse,cl=client,n=cl&&(cl.receipts||[]).length;
+const finGc=finish;finish=function(h){const sold=cart.filter(p=>p.gcard&&!p.top).map(p=>line_(p)),tops=cart.filter(p=>p.top).map(p=>({code:p.top,v:line_(p)})),use=gcUse,cl=client,n=cl&&(cl.receipts||[]).length;
  if(use){const g=gcFind(use.code);g.balance=r2(g.balance-use.amt);gcSave()}
  tops.forEach(t=>{const g=gcFind(t.code);if(g){g.balance=r2(g.balance+t.v);gcSave()}});
- cart=cart.filter(p=>!p.gift);gcUse=null;finGc(h);
+ cart=cart.filter(p=>!p.gcard);gcUse=null;finGc(h);
  if(use&&cl&&(cl.receipts||[]).length>n){cl.receipts[n].gc={code:use.code,left:use.amt};save();putRec()}
- if(sold.length){gcWait.push(...sold);gcPhone()}};
-/* po płatności: telefon z +48 */
-function gcPhone(){gf={tel:''};gcDraw()}
-function gcDraw(msg){open(`<h2>Karta podarunkowa ${money(gcWait[0])}</h2><p>Numer telefonu (z +48)</p><p class="final">${esc(gf.tel)||'&nbsp;'}</p><div class="nums">${['1','2','3','4','5','6','7','8','9','+','0','⌫'].map(k=>`<button class="key" onclick="gcKey('${k}')">${k}</button>`).join('')}</div>${gcBtn('gcMake()','ZATWIERDŹ','green')}<p>${msg||''}</p>`,false,true)}
-function gcKey(k){gf.tel=(k==='⌫'?gf.tel.slice(0,-1):gf.tel+k).slice(0,12);gcDraw()}
-function gcMake(){if(!/^\+48\d{9}$/.test(gf.tel))return gcDraw('Wpisz numer z +48 i 9 cyfr.');
- let code;do{code='99'+String(crypto.getRandomValues(new Uint32Array(1))[0]).padStart(10,'0')}while(gcFind(code));
- gcards.push({code,tel:gf.tel,balance:gcWait.shift()});gcSave();closeModal();if(gcWait.length)return gcPhone();gcQr(gf.tel)}
-function gcQr(tel){const t=digits(tel),list=gcards.filter(g=>digits(g.tel)===t&&g.balance>0);
- open(`<h2>Karta aktywna</h2><p>Klient skanuje kod aparatem telefonu i karta zapisuje się w aplikacji.</p><div id="gqr" style="background:#fff;padding:12px;width:264px;margin:auto"></div><p class="final">${list.map(g=>g.code).join('<br>')}</p>${gcBtn('closeModal()','GOTOWE','green')}`,false,true);
- new QRCode($('gqr'),{text:new URL('paragony.html#t='+t+'&g='+list.map(g=>g.code+':'+g.balance).join(','),location.href).href,width:240,height:240})}
+ const made=sold.map(v=>{let code;do{code='99'+String(crypto.getRandomValues(new Uint32Array(1))[0]).padStart(10,'0')}while(gcFind(code));gcards.push({code,tel:'',balance:v});return code});
+ if(made.length)gcSave();
+ gcPrint=[...new Set([...(use?[use.code]:[]),...tops.map(t=>t.code),...made])].map(gcFind).filter(Boolean).map(g=>({code:g.code,balance:g.balance}))};
 function giftFor(tel){const t=digits(tel);return {t:'gift',list:t.length===9?gcards.filter(g=>digits(g.tel)===t).map(g=>({code:g.code,balance:g.balance,blocked:!!g.blocked})):[]}}
 const phoneGc=onPhone;onPhone=function(c){if($('gcc')&&$('modal').classList.contains('show')){$('gcc').value=c;return 'Wpisano kod karty.'}if(gcFind(c)&&!$('ret').offsetParent&&!$('modal').classList.contains('show')&&!$('age')){gcManage(c);return 'Karta podarunkowa'}return phoneGc.apply(this,arguments)};
 /* skan karty w trakcie sprzedaży: doładowanie, blokada, usuwanie */
 function gcManage(code,ask){const g=gcFind(code);if(!g)return;const c=`'${g.code}'`;
- open(`<h2>Karta podarunkowa</h2><p>${g.code} · ${esc(g.tel)}</p><p class="final">${money(g.balance)}${g.blocked?'<br>ZABLOKOWANA':''}</p>`+(ask?`<p>Usunąć kartę na stałe? Saldo przepadnie.</p>${gcBtn(`gcDel(${c})`,'TAK, USUŃ','green')}${gcBtn(`gcManage(${c})`,'NIE','dark')}`:(g.blocked?'':gcBtn(`gcTop=${c};gca='';gcAmt()`,'DOŁADUJ','green'))+gcBtn(`gcBlock(${c})`,g.blocked?'ODBLOKUJ':'ZABLOKUJ','dark')+gcBtn(`gcManage(${c},true)`,'USUŃ KARTĘ','dark')+gcBtn('closeModal()','WRÓĆ','dark')))}
+ open(`<h2>Karta podarunkowa</h2><p>${g.code}${g.tel?' · '+esc(g.tel):''}</p><p class="final">${money(g.balance)}${g.blocked?'<br>ZABLOKOWANA':''}</p>`+(ask?`<p>Usunąć kartę na stałe? Saldo przepadnie.</p>${gcBtn(`gcDel(${c})`,'TAK, USUŃ','green')}${gcBtn(`gcManage(${c})`,'NIE','dark')}`:(g.blocked?'':gcBtn(`gcTop=${c};gca='';gcAmt()`,'DOŁADUJ','green'))+gcBtn(`gcBlock(${c})`,g.blocked?'ODBLOKUJ':'ZABLOKUJ','dark')+gcBtn(`gcManage(${c},true)`,'USUŃ KARTĘ','dark')+gcBtn('closeModal()','WRÓĆ','dark')))}
 const gcBusy=c=>{const b=gcUse&&gcUse.code===c;if(b)status('Ta karta płaci w tej sprzedaży.');return b},gcDrop=c=>{cart=cart.filter(p=>p.top!==c);selected=cart.length-1;render()};
 function gcBlock(c){const g=gcFind(c);if(gcBusy(c))return;g.blocked=!g.blocked;gcSave();if(g.blocked)gcDrop(c);gcManage(c)}
 function gcDel(c){if(gcBusy(c))return;gcards=gcards.filter(g=>g.code!==c);gcSave();gcDrop(c);closeModal();status('Karta usunięta.')}
@@ -845,7 +837,7 @@ function onPrinter(c,m){printer=c;printerSeen=Date.now();
  if(m.t==='print-ping')c.send({t:'print-pong'});
  if(m.t==='print-ok')prKeep(prQ().filter(r=>r.id!==m.id))}
 function prSend(r){prKeep([...prQ(),r]);if(prOk())printer.send({t:'print',r});else status('Drukarka niepołączona. Paragon wydrukuje się po połączeniu.')}
-function prAsk(r){infoWin('Paragon','Czy drukować paragon?',null);const o=$('age'),a=o.querySelector('.acts');
+function prAsk(r){if(r.cards&&r.cards.length){status('Nowa sprzedaż.');return prSend(r)}infoWin('Paragon','Czy drukować paragon?',null);const o=$('age'),a=o.querySelector('.acts');
  a.innerHTML='<button>TAK</button><button>NIE</button>';const[y,n]=a.children;
  y.onclick=()=>{o.remove();status('Nowa sprzedaż.');prSend(r)};n.onclick=()=>{o.remove();status('Nowa sprzedaż.')}}
 function prQR(){$('qr')&&$('qr').remove();showQR();const o=$('qr');o.dataset.pr=1;o.querySelectorAll('[onclick="termQR()"],[onclick="prQR()"]').forEach(b=>b.remove());
@@ -857,11 +849,11 @@ const finPr=finish;finish=function(h){
  items=cart.map(p=>({name:p.name,qty:p.qty,kg:!!p.kg,price:p.price,sum:(p.refund?-1:1)*line_(p)})),
  disc_=Math.round((raw()-sum)*100)/100,gc=gcUse?gcUse.amt:0,
  pay=h.replace(/<br\s*\/?>/g,'\n').replace(/<[^>]*>/g,'').trim();
- finPr(h);
+ gcPrint=[];finPr(h);
  if(!items.length)return;
  let no=cl&&(cl.receipts||[]).length>n?cl.receipts[n].no:'';
  if(!no){no=String((+localStorage.getItem('kasaRecNo')||1000)+1);localStorage.setItem('kasaRecNo',no)}
- const r={id:Date.now(),no,date:new Date().toLocaleString('pl-PL'),items,total:sum,disc:disc_,gc,pay};
+ const r={id:Date.now(),no,date:new Date().toLocaleString('pl-PL'),items,total:sum,disc:disc_,gc,pay,cards:gcPrint};
  const b=document.querySelector('#age .acts button');
  if(!b)return prAsk(r);
  const ok=b.onclick;b.onclick=e=>{ok.call(b,e);prAsk(r)}};
@@ -903,7 +895,7 @@ function rpOpen(no,msg){rpNo=no;const b=(f,t,c)=>`<button class="big-btn ${c}" o
 function rpKey(k){rpOpen(k==='C'?'':k==='⌫'?rpNo.slice(0,-1):(rpNo+k).slice(0,10))}
 function rpScan(){startScan(c=>{stopScan();rpOpen(rpCode(c))})}
 function rpPrint(){const r=rpFind(rpNo);if(!r)return rpOpen(rpNo,'Nie znaleziono paragonu o tym numerze.');
- closeModal();prSend({...r,id:Date.now(),copy:true});if(prOk())status('Drukuję paragon nr '+r.no+'.')}
+ closeModal();prSend({...r,id:Date.now(),copy:true,cards:(r.cards||[]).map(c=>({code:c.code,balance:(gcFind(c.code)||c).balance}))});if(prOk())status('Drukuję paragon nr '+r.no+'.')}
 /* skan paragonu (P + numer) na ekranie sprzedaży */
 const rpPhone=onPhone;onPhone=function(c){const free=!$('ret').offsetParent&&!$('age')&&!tpay&&$('cash').style.display!=='none';
  if(free&&/^P\d+$/i.test(c)&&(!$('modal').classList.contains('show')||$('rpm'))){rpOpen(rpCode(c));beep(.15);return 'Zeskanowano paragon.'}return rpPhone.apply(this,arguments)};
@@ -913,7 +905,7 @@ const rpRet=retEnd;retEnd=function(how){if(!unlocked())return rpRet(how);
  const no=rec.no,total=recSum(),g=rec.gc&&gcFind(rec.gc.code),gc=g?Math.min(total,rec.gc.left):0,
  items=back.map(b=>({name:b.it.name,qty:b.n,kg:b.it.kg,price:r2(amount(b)/b.n),sum:amount(b)}));
  rpRet(how);
- const r={id:Date.now(),no,date:new Date().toLocaleString('pl-PL'),items,total,disc:0,gc,ret:how==='na kartę'?'NA KARTĘ':'GOTÓWKĄ'};
+ const r={id:Date.now(),no,date:new Date().toLocaleString('pl-PL'),items,total,disc:0,gc,ret:how==='na kartę'?'NA KARTĘ':'GOTÓWKĄ',cards:gc>0?[{code:g.code,balance:g.balance}]:[]};
  prSend(r);
  const x=document.querySelector('#age .acts button');if(!x)return retCopy(r);
  const ok=x.onclick;x.onclick=e=>{ok.call(x,e);retCopy(r)}};
