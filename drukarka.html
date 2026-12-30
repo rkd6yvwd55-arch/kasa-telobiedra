@@ -27,20 +27,20 @@ ${r.gc?line('Karta podarunkowa',n(r.gc)):''}<div style="white-space:pre-line">${
 let queue=[],busy=false,done=JSON.parse(localStorage.getItem('druk_done')||'[]'),conn,peer,timer;
 function next(){if(busy||!queue.length)return;busy=true;draw(queue.shift());setTimeout(()=>{window.print();busy=false;setTimeout(next,500)},100)}
 $('again').onclick=()=>$('paper').innerHTML&&window.print();
-let gen=0,missed=0;
-function retry(){$('st').textContent='Brak połączenia z kasą. Ponawiam…';gen++;clearTimeout(timer);timer=setTimeout(connect,3000)}
-function connect(){const my=++gen;clearTimeout(timer);if(peer)peer.destroy();conn=null;missed=0;
- const bad=()=>{if(my===gen)retry()};
- if(!window.Peer)return setTimeout(()=>navigator.onLine&&location.reload(),5000);
- peer=new Peer();peer.on('error',bad);peer.on('disconnected',bad);
- peer.on('open',()=>{if(my!==gen)return;const c=conn=peer.connect(new URLSearchParams(location.search).get('k')||'kasa6123-9c83639697bbaef1',{reliable:true,metadata:'printer'});
-  c.on('open',()=>{if(my!==gen)return;clearTimeout(timer);missed=0;$('st').textContent='Połączono. Czekam na paragony.';c.send({t:'print-hello'})});
-  c.on('close',bad);c.on('error',bad);
-  c.on('data',d=>{missed=0;if(d.t!=='print')return;c.send({t:'print-ok',id:d.r.id});if(done.includes(d.r.id))return;
-   done=[...done,d.r.id].slice(-50);localStorage.setItem('druk_done',JSON.stringify(done));queue.push(d.r);next()})});
- timer=setTimeout(bad,8000)}
-/* kasa odpowiada na każdy ping; 4 bez odpowiedzi = łączymy od nowa */
-setInterval(()=>{if(!conn||!conn.open)return;if(++missed>4)return retry();conn.send({t:'print-ping'})},3000);
+let gen=0,missed=0,ponged=false;
+function retry(e){gen++;$('st').textContent='Brak połączenia z kasą ('+(e&&e.type||'zerwane')+'). Ponawiam…';clearTimeout(timer);timer=setTimeout(connect,3000)}
+/* tak samo jak terminal.html: bez limitu czasu na zestawienie połączenia */
+function connect(){const my=++gen;clearTimeout(timer);if(peer)peer.destroy();conn=null;missed=0;ponged=false;
+ const bad=e=>{if(my===gen)retry(e)};
+ if(!window.Peer){$('st').textContent='Nie wczytała się biblioteka połączenia. Sprawdź internet i blokowanie reklam.';return timer=setTimeout(()=>location.reload(),10000)}
+ $('st').textContent='Łączenie z serwerem…';peer=new Peer();peer.on('error',bad);
+ peer.on('open',()=>{if(my!==gen)return;$('st').textContent='Szukam kasy…';
+  const c=conn=peer.connect(new URLSearchParams(location.search).get('k')||'kasa6123-9c83639697bbaef1',{reliable:true});
+  c.on('open',()=>{if(my!==gen)return;$('st').textContent='Połączono. Czekam na paragony.';c.send({t:'print-hello'})});
+  c.on('close',()=>bad());
+  c.on('data',d=>{missed=0;if(d.t==='print-pong')ponged=true;if(d.t!=='print')return;c.send({t:'print-ok',id:d.r.id});if(done.includes(d.r.id))return;
+   done=[...done,d.r.id].slice(-50);localStorage.setItem('druk_done',JSON.stringify(done));queue.push(d.r);next()})})}
+setInterval(()=>{if(!conn||!conn.open)return;if(ponged&&++missed>4)return retry();conn.send({t:'print-ping'})},3000);
 addEventListener('online',connect);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(!conn||!conn.open)connect();awake()}});
 const awake=()=>navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{});
