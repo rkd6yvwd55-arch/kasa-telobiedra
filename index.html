@@ -1018,10 +1018,17 @@ let cat='Mięso',wbuf='',g=0,list=[],msg='';
 const sum=i=>Math.round(i.price*i.qty*100)/100;
 const img=p=>p.photo||'';localStorage.removeItem('kasaFoto');localStorage.removeItem('kasaFoto2');
 let wyMode=false;const co=connect;connect=()=>{if(!wyMode)co()};
-function start(){el.innerHTML='<div style="margin:auto;display:flex;gap:16px"><button data-a="kasa" style="width:40vw;height:160px;font-size:32px">Kasa</button><button data-a="wyspa" style="width:40vw;height:160px;font-size:32px">Wyspa</button></div>'}
+function start(){el.innerHTML='<div style="margin:auto;display:flex;gap:16px"><button class="tile" data-a="kasa" style="width:40vw;height:170px;font-size:32px!important">Kasa</button><button class="tile" data-a="wyspa" style="width:40vw;height:170px;font-size:32px!important">Wyspa</button></div>'}
 function draw(){const y=el.querySelector('.wyl')?.scrollTop||0;el.innerHTML=`<div class="wyl"><div class="kbd abc"><div class="kr">${Object.keys(D).map(c=>`<button data-c="${c}" class="key${c===cat?' on':''}">${c}</button>`).join('')}</div></div><div class="wyg">${all().filter(p=>p.cat===cat).map(p=>`<button class="tile" data-p="${p.code}">${img(p)?`<img src="${esc(img(p))}" alt="">`:''}<b>${esc(p.name)}</b><br>${p.code} · ${money(p.price)}/kg</button>`).join('')}</div></div>
 <div class="wyr"><div class="wyin"><span>${wbuf}</span><small>waga ${g} g</small></div><div>${msg}</div><div class="kbd">${['123','456','789',['⌫','0','C'],['Waga','PLU']].map(r=>`<div class="kr">${[...r].map(k=>`<button class="key" data-k="${k}">${({'⌫':'Backspace','C':'Czyść'})[k]||k}</button>`).join('')}</div>`).join('')}</div><div class="wys"><button data-a="up" aria-label="W górę">▲</button><button data-a="dn" aria-label="W dół">▼</button></div>${list.map((i,x)=>`<button data-d="${x}">${esc(i.name)} ${Math.round(i.qty*1000)} g = ${money(sum(i))} ✕</button>`).join('')}<b>Razem ${money(list.reduce((s,i)=>s+sum(i),0))}</b><button data-a="gen" class="on">Generuj etykietę</button><button data-a="back">Wyjdź</button></div>`;el.querySelector('.wyl').scrollTop=y}
-function add(code){const p=all().find(x=>x.code===code);if(!p)msg='Nie ma takiego PLU';else if(!g)msg='Najpierw wpisz gramy i naciśnij Waga';else{list.push({code:'W'+p.code,name:p.name,price:p.price,qty:g/1000});g=0;msg=''}wbuf=''}
+const RANGE={'Mięso':[250,1500],'Wyroby mięsne':[250,1500],'Wędliny i sery':[150,800],'Sałatki':[200,800]};
+let weighing=false;
+function put_(p,gr){list.push({code:'W'+p.code,name:p.name,price:p.price,qty:gr/1000});g=0;msg=''}
+function add(code){const p=all().find(x=>x.code===code);wbuf='';if(!p){msg='Nie ma takiego PLU';return}if(g)return put_(p,g);
+if(weighing)return;weighing=true;msg='';
+const[min,max]=RANGE[p.cat]||RANGE['Mięso'],o=document.createElement('div');o.id='age';
+o.innerHTML=`<div class="win"><div class="title">Waga</div><div class="body"><i>i</i><p>Pobieram wagę…</p></div></div>`;document.body.append(o);
+setTimeout(()=>{o.remove();weighing=false;put_(p,min+Math.floor(Math.random()*(max-min+1)));beep();draw()},1000)}
 el.onclick=e=>{const b=e.target.closest('button');if(!b)return;const{a,c,p,k,d}=b.dataset;
 if(a==='kasa'){wyMode=false;if(!kpeer||kpeer.destroyed)connect();return el.style.display='none'}if(a==='wyspa'){wyMode=true;kpeer&&kpeer.destroy()}if(a==='back')return start();
 if(a==='up'||a==='dn'){const l=el.querySelector('.wyl');return l.scrollBy(0,(a==='up'?-.8:.8)*l.clientHeight)}if(c){cat=c;el.querySelector('.wyl').scrollTop=0}if(p)add(p);if(d)list.splice(+d,1);
@@ -1051,3 +1058,9 @@ const tr=toggleRefund;toggleRefund=()=>{const l=cart[selected];if(l.refund||!foo
 termAsk=(amt,done)=>{closeModal();done();beep();status('Transakcja zaakceptowana')};
 document.head.insertAdjacentHTML('beforeend','<style>[onclick="termQR()"]{display:none!important}</style>');
 </script>
+
+<style>#modal #dialog:has(#q) button{background:linear-gradient(#f4f6f8,#ccd3da)!important;color:#111!important;border:2px solid!important;border-color:#fff #8d949c #8d949c #fff!important;border-radius:0!important;outline:0!important;box-shadow:none!important}
+#modal #dialog:has(#q) #results button{background:linear-gradient(#d9d8fb,#a9a8ee)!important;color:#4a1d52!important;border-color:#f2f1ff #7775bd #7775bd #f2f1ff!important}
+#modal #dialog:has(#q) .kbd,#modal #dialog:has(#q) .kbd .kr{gap:0!important}
+#modal #dialog:has(#q) .kbd.abc .kr button.key{flex:1 1 0!important;aspect-ratio:auto!important;height:56px!important;min-height:56px!important;margin:0}
+#modal #dialog:has(#q) button:active{filter:brightness(.85)}</style>
