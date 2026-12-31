@@ -103,3 +103,10 @@ const formPrint=form;form=()=>{formPrint();if($('printBtn'))$('printBtn').hidden
 $('find').oninput=lists;
 </script>
 </html>
+<script>
+(()=>{document.body.insertAdjacentHTML('beforeend','<button type="button" id="wyb" style="position:fixed;right:10px;bottom:10px;z-index:9;padding:14px">Wyspa</button><div id="wyp" hidden style="position:fixed;inset:0;z-index:8;background:#fff;color:#111;padding:16px;overflow:auto"><h2>Produkty Wyspy</h2><input id="wc" inputmode="numeric" placeholder="PLU (od 6000)"><input id="wn" placeholder="Nazwa"><input id="wr" type="number" step="0.01" placeholder="Cena za kg"><select id="wk"><option>Mięso<option>Wyroby mięsne<option>Wędliny i sery<option>Sałatki</select><input id="wf" type="file" accept="image/*"><button type="button" id="wa">Dodaj produkt</button><div id="wm"></div></div>');
+$('wyb').onclick=()=>{if($('app').hidden)return alert('Zaloguj się w bazie.');$('wyp').hidden=!$('wyp').hidden;$('wyb').textContent=$('wyp').hidden?'Wyspa':'Zamknij'};
+$('wa').onclick=async()=>{const v={code:$('wc').value.trim(),name:$('wn').value.trim(),price:+$('wr').value,cat:$('wk').value},f=$('wf').files[0];if(!/^\d{4,5}$/.test(v.code)||+v.code<6000||!v.name||!(v.price>0))return $('wm').textContent='Podaj PLU od 6000, nazwę i cenę.';
+if(f){const i=await createImageBitmap(f),c=document.createElement('canvas');c.width=200;c.height=200*i.height/i.width;c.getContext('2d').drawImage(i,0,0,c.width,c.height);v.photo=c.toDataURL('image/jpeg',.7)}
+q.push({t:'wprod',v});keep();flush();$('wm').textContent='Dodano: '+v.name;$('wc').value=$('wn').value=$('wr').value=$('wf').value=''}})();
+</script>
