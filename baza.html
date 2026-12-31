@@ -110,3 +110,16 @@ $('wa').onclick=async()=>{const v={code:$('wc').value.trim(),name:$('wn').value.
 if(f){const i=await createImageBitmap(f),c=document.createElement('canvas');c.width=200;c.height=200*i.height/i.width;c.getContext('2d').drawImage(i,0,0,c.width,c.height);v.photo=c.toDataURL('image/jpeg',.7)}
 q.push({t:'wprod',v});keep();flush();$('wm').textContent='Dodano: '+v.name;$('wc').value=$('wn').value=$('wr').value=$('wf').value=''}})();
 </script>
+<script>
+(()=>{const D={'Mięso':'Pierś z kurczaka:24.99;Podudzia z kurczaka:12.99;Skrzydełka:13.99;Udka z kurczaka:11.99;Filet z indyka:34.99;Schab bez kości:22.99;Karkówka:24.99;Łopatka:18.99;Szynka surowa:21.99;Boczek surowy:25.99;Żeberka:23.99;Mielona wieprzowa:19.99;Mielona wołowa:39.99;Wołowina gulaszowa:44.99;Golonka:16.99;Wątróbka:9.99',
+'Wyroby mięsne':'Kiełbasa śląska:26.99;Kiełbasa podwawelska:25.99;Kiełbasa krakowska:42.99;Kiełbasa jałowcowa:44.99;Kiełbasa biała:24.99;Kiełbasa zwyczajna:22.99;Frankfurterki:29.99;Parówki z szynki:27.99;Kabanosy wieprzowe:49.99;Kabanosy drobiowe:42.99;Pasztet pieczony:28.99;Pasztet drobiowy:24.99;Smalec ze skwarkami:19.99;Kaszanka:14.99;Salceson:18.99;Pasztetowa:17.99',
+'Wędliny i sery':'Szynka gotowana:39.99;Szynka wędzona:44.99;Polędwica sopocka:49.99;Schab pieczony:46.99;Baleron:38.99;Boczek wędzony:34.99;Salami:54.99;Filet z indyka wędzony:45.99;Szynka drobiowa:29.99;Ser gouda:32.99;Ser edamski:31.99;Ser ementaler:44.99;Ser salami:33.99;Mozzarella blok:34.99;Ser wędzony:39.99;Twaróg:18.99;Ser pleśniowy:59.99',
+'Sałatki':'Coleslaw:17.99;Porowa:22.99;Niedzielny obiad:24.99;Jarzynowa:21.99;Grecka:29.99;Gyros:28.99;Śledziowa:31.99;Ziemniaczana:19.99;Z kurczakiem:29.99;Makaronowa:21.99;Buraczki:14.99;Surówka z marchwi:13.99;Z kiszonej kapusty:13.99;Z czerwonej kapusty:14.99;Selerowa:18.99;Brokułowa:26.99'};
+const added=()=>JSON.parse(localStorage.getItem('bazaWyspa')||'[]');
+$('wa').insertAdjacentHTML('afterend','<button type="button" id="wpr">Drukuj listę produktów Wyspy</button>');
+const oa=$('wa').onclick;$('wa').onclick=async e=>{const n=q.push;let got;q.push=x=>{if(x.t==='wprod')got=x.v;return n.call(q,x)};await oa(e);q.push=n;if(got)localStorage.setItem('bazaWyspa',JSON.stringify([...added().filter(x=>x.code!==got.code),{code:got.code,name:got.name,cat:got.cat}]))};
+$('wpr').onclick=()=>{let n=5000;const m=new Map();for(const[cat,s]of Object.entries(D))for(const x of s.split(';'))m.set(String(++n),{code:String(n),name:x.split(':')[0],cat});added().forEach(x=>m.set(x.code,x));
+const list=Object.keys(D).map(cat=>({cat,items:[...m.values()].filter(x=>x.cat===cat).sort((a,b)=>a.name.localeCompare(b.name,'pl')).map(x=>({name:x.name,num:x.code}))}));
+q.push({t:'printrx',v:{id:Date.now(),list}});keep();flush();$('wm').textContent=c&&c.open?'Wysłano listę do drukarki.':'Lista wyśle się po połączeniu z kasą.'};
+})();
+</script>
