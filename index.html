@@ -1029,7 +1029,8 @@ if(k){if(k==='C'){wbuf='';g=0}else if(k==='⌫')wbuf=wbuf.slice(0,-1);else if(k=
 if(a==='gen'){if(!list.length)msg='Lista jest pusta';else{const id='99'+String(Date.now()).slice(-10);share(id,{items:list});prSend({id:+id,wyspa:true,code:id});list=[];msg=prOk()?'Etykieta wysłana do drukarki':'Drukarka niepołączona. Etykieta czeka w kolejce.'}}
 draw()};
 start();
-const load=code=>{const l=get('kasaEtykiety',{})[code];if(!l)return'';if(l.used)return'Ta etykieta została już wykorzystana';if(cart.some(i=>i.label===code))return'Etykieta jest już w koszyku';l.items.forEach(i=>cart.push({...i,kg:true,label:code}));render();return'Dodano produkty z etykiety'};
+const load=code=>{const l=get('kasaEtykiety',{})[code];if(!l)return'';if(l.used)return'Ta etykieta została już wykorzystana';if(cart.some(i=>i.label===code))return'Etykieta jest już w koszyku';l.items.forEach(i=>cart.push({...i,kg:true,label:code}));render();beep();return'Dodano produkty z etykiety'};
+const lo=logout;logout=()=>{lo();wyMode=false;start();el.style.display=''};
 const sc=startScan;startScan=(fn,keep)=>sc(keep?code=>{const r=load(code);if(r){$('scanMsg').textContent=r;status(r)}else fn(code)}:fn,keep);
 const oph=onPhone;onPhone=c=>{c=c.trim();if(!/^99\d{10}$/.test(c))return oph(c);if($('cash').style.display==='none')return 'Zaloguj się na kasie';const r=load(c)||'Kasa nie zna tej etykiety. Sprawdź internet.';status(r);return r};
 const plu=addPlu;addPlu=()=>{const r=load(buf.trim());if(r){buf='';status(r)}else plu()};

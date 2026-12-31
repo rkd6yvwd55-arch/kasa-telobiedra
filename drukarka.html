@@ -59,5 +59,5 @@ awake();connect();
 </script></html>
 
 <script>
-const drawOld=draw;draw=r=>{if(!r.wyspa)return drawOld(r);$('paper').innerHTML='<div class="c"><svg id="bc"></svg></div>';JsBarcode('#bc',r.code,{format:'CODE128',displayValue:false,height:60,width:2,margin:10})};
+const drawOld=draw;draw=r=>{if(!r.wyspa)return drawOld(r);$('paper').innerHTML='<div class="c"><svg id="bc"></svg><div style="text-align:center;font-size:20px;color:#000">'+esc(r.code)+'</div></div>';JsBarcode('#bc',r.code,{format:'CODE128',displayValue:false,height:60,width:2,margin:10})};
 </script>
